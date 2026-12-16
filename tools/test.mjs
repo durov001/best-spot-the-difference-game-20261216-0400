@@ -1,76 +1,66 @@
-// Smoke + counts + screenshot + grader-output tests.
-// Usage: node tools/test.mjs
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+// The Last Inch of Wax — house tests. Run: node tools/test.mjs
+import { readFile, readdir, mkdtemp } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SETS, buildTowns, counts, assertCounts } from "../game/src/data.js";
-import { buildTown, diffsFor, sceneSVG } from "../game/src/scene.js";
+import { LOTS, FORGERS, WAYS, COUNTS, deal } from "../game/src/data.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-let failures = 0;
-const check = (name, ok, extra = "") => {
-  console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? " — " + extra : ""}`);
-  if (!ok) failures++;
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = "") => {
+  if (cond) { pass++; console.log(`PASS ${name}`); }
+  else { fail++; console.log(`FAIL ${name} ${extra}`); }
 };
 
-// counts, computed from data
-const c = assertCounts();
-check("counts 6/18/441/54", c.sets === 6 && c.towns === 18 && c.differences === 441 && c.stars === 54,
-  JSON.stringify(c));
-check("per-set first-town counts 16/19/22/25/28/31",
-  JSON.stringify(c.perSet) === JSON.stringify([16, 19, 22, 25, 28, 31]));
+// The counts the footer promises, from the data itself.
+ok("18 pictures", COUNTS.pictures === 18, `got ${COUNTS.pictures}`);
+ok("360 slips in the evidence book", COUNTS.slips === 360, `got ${COUNTS.slips}`);
+ok("4 forgers", COUNTS.forgers === 4 && FORGERS.length === 4);
+ok("6 ways to hang a lot", COUNTS.ways === 6 && WAYS.length === 6);
+ok("every picture holds a pool of 20", LOTS.every((l) => l.pool.length === 20));
+ok("every forger owns one kind of slip",
+  new Set(FORGERS.map((f) => f.kind)).size === 4);
+ok("every lot deals its printed number",
+  LOTS.every((l) => deal(l).length === l.dealt && deal(l, 3).length === l.dealt));
+ok("the true forger's hand dominates each deal", LOTS.every((l) => {
+  const hand = deal(l).filter((s) => s.forger === l.forger).length;
+  return hand >= Math.ceil(l.dealt / 3);
+}));
+ok("slips sit inside the picture frame", LOTS.every((l) =>
+  l.pool.every((s) => s.x > 0 && s.x < 574 && s.y > 0 && s.y < 588 && s.r >= 18)));
+ok("hero lots carry their written slips",
+  LOTS[10].pool.filter((s) => s.hero).length === 10 &&
+  LOTS[6].pool.filter((s) => s.hero).length === 9);
 
-// every town can really deal its differences, and twin SVG differs from master
-for (const town of buildTowns()) {
-  const built = buildTown(town.theme, town.setIdx * 3 + town.townIdx + 1);
-  const diffs = diffsFor(built, town.differences);
-  const ids = new Set(diffs.map((d) => d.id));
-  const master = sceneSVG(built, "master", { uid: "t" });
-  const twin = sceneSVG(built, "twin", { uid: "t", diffIds: ids });
-  check(`town ${town.name} deals ${town.differences} diffs, twin differs`,
-    diffs.length === town.differences && ids.size === town.differences && master !== twin);
-}
-void SETS; void counts;
-
-// screenshots: exactly 4, 1280x800, <= 262144 bytes
-function jpegSize(path) {
-  const b = readFileSync(path);
-  let i = 2;
-  while (i < b.length) {
-    if (b[i] !== 0xff) { i++; continue; }
-    const marker = b[i + 1];
-    const len = b.readUInt16BE(i + 2);
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
-    }
-    i += 2 + len;
-  }
-  return null;
-}
-const shots = readdirSync(join(root, "screenshots")).filter((f) => f.endsWith(".jpg")).sort();
-check("exactly 4 screenshots", shots.length === 4, shots.join(", "));
-for (const f of shots) {
-  const p = join(root, "screenshots", f);
-  const size = statSync(p).size;
-  const dim = jpegSize(p);
-  check(`${f} 1280x800 <=262144B`, dim && dim.w === 1280 && dim.h === 800 && size <= 262144,
-    `${dim?.w}x${dim?.h} ${size}B`);
+// Exactly four photographs, 1280x800, each within the house limit.
+const shots = (await readdir(join(root, "screenshots"))).filter((f) => f.endsWith(".png")).sort();
+ok("exactly 4 screenshots", shots.length === 4, shots.join(","));
+for (const name of shots) {
+  const buf = await readFile(join(root, "screenshots", name));
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+  ok(`${name} is 1280x800`, w === 1280 && h === 800, `got ${w}x${h}`);
+  ok(`${name} within 262144 bytes`, buf.length <= 262144, `got ${buf.length}`);
 }
 
-// grader-style output: run main.ts into a fresh dir
-const out = mkdtempSync(join(tmpdir(), "double-harbour-out-"));
-execFileSync(process.execPath, [join(root, "main.ts")], {
-  env: { ...process.env, MAKEFUN_OUTPUT_DIR: out }, stdio: "inherit",
+// Grader-style run: main.ts into a fresh output directory (which it must
+// never remove), then assert the dossier and its cargo.
+const out = await mkdtemp(join(tmpdir(), "wax-out-"));
+await promisify(execFile)("node", [join(root, "main.ts")], {
+  env: { ...process.env, MAKEFUN_OUTPUT_DIR: out },
 });
-check("output dossier.json exists", existsSync(join(out, "dossier.json")));
-check("output game/index.html exists", existsSync(join(out, "game", "index.html")));
-const outShots = readdirSync(join(out, "screenshots")).filter((f) => f.endsWith(".jpg"));
-check("output has exactly 4 screenshots", outShots.length === 4, outShots.join(", "));
-const dossier = JSON.parse(readFileSync(join(out, "dossier.json"), "utf8"));
-check("dossier title is DOUBLE HARBOUR full title", dossier.title.startsWith("DOUBLE HARBOUR:"));
-check("dossier counts", dossier.counts.differences === 441 && dossier.counts.stars === 54);
+const dossier = JSON.parse(await readFile(join(out, "dossier.json"), "utf8"));
+ok("dossier.json written with counts",
+  dossier.counts.pictures === 18 && dossier.counts.slips === 360 &&
+  dossier.counts.forgers === 4 && dossier.counts.ways === 6);
+ok("dossier names 4 screenshots", dossier.screenshots.length === 4);
+const gameIndex = await readFile(join(out, "game", "index.html"), "utf8");
+ok("game/index.html copied", gameIndex.includes("The Last Inch of Wax"));
+const outShots = (await readdir(join(out, "screenshots"))).filter((f) => f.endsWith(".png"));
+ok("4 screenshots copied to output", outShots.length === 4, outShots.join(","));
+const mainSrc = await readFile(join(root, "main.ts"), "utf8");
+ok("main.ts never removes the output directory", !/rmSync|rm\(/.test(mainSrc));
 
-console.log(failures ? `\n${failures} FAILURES` : "\nALL TESTS PASS");
-process.exit(failures ? 1 : 0);
+console.log(fail === 0 ? `\nALL PASS (${pass})` : `\n${fail} FAILED, ${pass} passed`);
+process.exit(fail ? 1 : 0);
