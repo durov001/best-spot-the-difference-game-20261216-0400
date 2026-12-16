@@ -20,10 +20,10 @@ const chrome = candidates.find((c) => c.includes("/") ? existsSync(c) : true);
 if (!chrome) throw new Error("no chrome found");
 
 const SHOTS = [
-  [1, "1-double-harbour-cover.jpg"],
-  [2, "2-hint-narrows.jpg"],
-  [3, "3-six-sets.jpg"],
-  [4, "4-twin-matches.jpg"],
+  [1, "1-double-harbour-cover-v5.jpg"],
+  [2, "2-hint-narrows-v5.jpg"],
+  [3, "3-six-sets-v5.jpg"],
+  [4, "4-twin-matches-v5.jpg"],
 ];
 
 // ES modules + local fonts need http, not file:// — serve the repo briefly.
@@ -58,4 +58,6 @@ else:
     raise SystemExit("could not compress under 262144 bytes")
 `, png, out], { stdio: "inherit" });
 }
-console.log("captured 4 screenshots");
+console.log("captured screenshots");
+server.kill();
+process.exit(0);
