@@ -7,14 +7,14 @@ const params = new URLSearchParams(location.search);
 const shot = params.get("shot");
 
 const KIND_ICON = {
-  house: `<path d="M6,26 V14 L16,5 L26,14 V26 Z" fill="none" stroke="${INK}" stroke-width="3"/><circle cx="16" cy="19" r="3.4" fill="#d94f3d"/>`,
-  dots: `<g fill="none" stroke="${INK}" stroke-width="2.6"><circle cx="10" cy="12" r="5"/><circle cx="22" cy="10" r="5"/><circle cx="16" cy="21" r="5"/><circle cx="7" cy="23" r="4"/><circle cx="26" cy="22" r="4"/></g>`,
-  bars: `<g stroke="${INK}" stroke-width="4" stroke-linecap="round"><path d="M8,6 v20 M16,6 v20"/><path d="M24,6 v20" stroke="#d94f3d"/></g>`,
-  pair: `<path d="M4,26 L14,7 L24,26 Z" fill="none" stroke="${INK}" stroke-width="3"/><path d="M19,26 L26,13 L31,26 Z" fill="#d94f3d"/>`,
-  behind: `<rect x="4" y="12" width="17" height="15" fill="none" stroke="${INK}" stroke-width="3"/><circle cx="24" cy="11" r="7" fill="#d94f3d"/>`,
-  shadow: `<path d="M11,4 v17" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cx="11" cy="5" r="4" fill="${INK}"/><ellipse cx="20" cy="25" rx="10" ry="4" fill="#d94f3d"/>`,
-  move: `<circle cx="11" cy="18" r="8" fill="none" stroke="${INK}" stroke-width="3"/><circle cx="24" cy="18" r="8" fill="#d94f3d"/><path d="M8,6 q9,-5 17,0" fill="none" stroke="${INK}" stroke-width="3"/>`,
-  glass: `<rect x="5" y="5" width="22" height="22" fill="none" stroke="${INK}" stroke-width="3"/><path d="M16,5 v22 M5,16 h22" stroke="${INK}" stroke-width="2.6"/><circle cx="21" cy="22" r="3" fill="#d94f3d"/>`,
+  house: `<path d="M6,26 V14 L16,5 L26,14 V26 Z" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="16" cy="19" r="3.4" fill="#d94f3d"/>`,
+  dots: `<g fill="none" stroke="${INK}" stroke-width="3.4"><circle cx="10" cy="12" r="5"/><circle cx="22" cy="10" r="5"/><circle cx="16" cy="21" r="5"/><circle cx="7" cy="23" r="4"/><circle cx="26" cy="22" r="4"/></g>`,
+  bars: `<g stroke="${INK}" stroke-width="5" stroke-linecap="round"><path d="M8,6 v20 M16,6 v20"/><path d="M24,6 v20" stroke="#d94f3d"/></g>`,
+  pair: `<path d="M4,26 L14,7 L24,26 Z" fill="none" stroke="${INK}" stroke-width="3.8"/><path d="M19,26 L26,13 L31,26 Z" fill="#d94f3d"/>`,
+  behind: `<rect x="4" y="12" width="17" height="15" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="24" cy="11" r="7" fill="#d94f3d"/>`,
+  shadow: `<path d="M11,4 v17" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="11" cy="5" r="4" fill="${INK}"/><ellipse cx="20" cy="25" rx="10" ry="4" fill="#d94f3d"/>`,
+  move: `<circle cx="11" cy="18" r="8" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="24" cy="18" r="8" fill="#d94f3d"/><path d="M8,6 q9,-5 17,0" fill="none" stroke="${INK}" stroke-width="3.8"/>`,
+  glass: `<rect x="5" y="5" width="22" height="22" fill="none" stroke="${INK}" stroke-width="3.8"/><path d="M16,5 v22 M5,16 h22" stroke="${INK}" stroke-width="3.4"/><circle cx="21" cy="22" r="3" fill="#d94f3d"/>`,
 };
 const kindIcon = (k, light = false) =>
   `<svg viewBox="0 0 32 32" aria-hidden="true">${light ? KIND_ICON[k.icon].replaceAll(INK, "#ffffff") : KIND_ICON[k.icon]}</svg>`;
@@ -67,7 +67,7 @@ function headerHTML(opts = {}) {
   const mid = opts.mult
     ? `<div class="mult-badge"><span class="x">×3</span><small>PAST FIFTEEN:<br>FINDS COUNT TRIPLE</small></div>`
     : `<div class="streak"><div class="dots">${dots}</div><small>THEN <b>×2</b></small></div>`;
-  return `<header class="top">
+  return `<header class="top${opts.mult ? " compact" : ""}">
     <div class="logo disp">DOUBLE HARBOUR</div>
     <div class="score-line"><span>FOUND</span><span class="num red">${state.found.size}</span>
       <span class="sep">|</span><span>LEFT</span><span class="num blue">${left}</span></div>
@@ -80,17 +80,49 @@ function headerHTML(opts = {}) {
   </header>`;
 }
 
+const CROP_SCALE = { house: 0.6, lighthouse: 0.46, pine: 0.55, person: 0.92, sailboat: 0.72,
+  motorboat: 0.72, tree: 0.78, snowman: 0.72, reindeer: 0.78, sled: 0.8, sign: 1.3, crab: 0.85,
+  anchor: 1.05, lantern: 1.15, flag: 1.35, pot: 1.4, rope: 1.2, bunting: 0.95, buoy: 1.15, bollard: 1.1,
+  lamp: 0.95, barrel: 1.15, crate: 1.1, cat: 0.95, bauble: 1.6, gift: 1.05, penguin: 0.95 };
 function cropDisc(obj, variant) {
-  const o = { ...obj, x: 0, y: 8, s: (obj.s || 1) * 1.05 };
-  return `<svg viewBox="-46 -58 92 116">${drawObject(o, variant)}</svg>`;
+  const k = CROP_SCALE[obj.type] || 1.0;
+  const o = { ...obj, x: 0, y: 10, s: k };
+  return `<svg viewBox="-48 -60 96 120">${drawObject(o, variant)}</svg>`;
 }
+// One disc, split down the middle: MASTER on the left, TWIN on the right,
+// so the mutation itself is visible without comparing two pictures.
+// A GONE twin keeps a faint ghost of what vanished, never a blank half.
+function splitDisc(obj, idx) {
+  const k = CROP_SCALE[obj.type] || 1.0;
+  const o = { ...obj, x: 0, y: 10, s: k };
+  const gone = obj.mut.kind === "GONE";
+  const twin = gone
+    ? `<g opacity=".18">${drawObject(o, "master")}</g>
+       <circle cx="24" cy="0" r="17" fill="none" stroke="#d94f3d" stroke-width="4.5" stroke-dasharray="6 5"/>
+       <path d="M13,-11 L35,11 M35,-11 L13,11" stroke="#d94f3d" stroke-width="5" stroke-linecap="round"/>`
+    : drawObject(o, "twin");
+  return `<svg viewBox="-48 -60 96 120">
+    <defs>
+      <clipPath id="dl-${idx}"><rect x="-48" y="-60" width="48" height="120"/></clipPath>
+      <clipPath id="dr-${idx}"><rect x="0" y="-60" width="48" height="120"/></clipPath>
+    </defs>
+    <g clip-path="url(#dl-${idx})">${drawObject(o, "master")}</g>
+    <g clip-path="url(#dr-${idx})">${twin}</g>
+    <path d="M0,-60 V60" stroke="#6b4226" stroke-width="4.5"/>
+    <path d="M0,-60 V60" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="5 6"/>
+  </svg><span class="disc-m">M</span><span class="disc-t">T</span>`;
+}
+const STAR_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M50,6 L62,38 L96,39 L69,60 L79,93 L50,73 L21,93 L31,60 L4,39 L38,38 Z"
+    fill="#f6b73c" stroke="#6b4226" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M50,6 L62,38 L50,50 L38,38 Z" fill="#ffd97a"/></svg>`;
 
 function bottomHTML() {
   const set = SETS[state.setIdx];
-  const kind = HIDE_KINDS[Math.min(7, 2 + state.setIdx)];
+  const kind = HIDE_KINDS[state.lastFind ? (state.lastFind.hide ?? 0) % HIDE_KINDS.length : 0];
   const last = state.lastFind;
   const lastCol = last
-    ? `<h3>LAST FIND</h3><span class="plus-chip">+${state.lastValue}</span>
+    ? `<div class="last-head"><h3>LAST FIND</h3><span class="plus-chip">+${state.lastValue}</span></div>
        <div class="last-row">
          <div class="crop"><div class="disc">${cropDisc(last, "master")}</div><small>MASTER</small></div>
          <div class="neq">≠</div>
@@ -106,9 +138,9 @@ function bottomHTML() {
     <div class="col col-worth"><h3>A FIND IS WORTH</h3>
       <div class="worth-row"><span>FIRST TEN</span><span class="worth-chip">100</span></div>
       <div class="worth-row"><span>PAST TEN</span><span class="worth-chip hot">200</span></div>
-      <p class="worth-note">8 in a row: +75 bonus</p></div>
+      <p class="worth-note">8 in a row: +200 next</p></div>
     <div class="col col-hidden"><h3>HIDDEN BY DESIGN</h3>
-      <div class="hidden-kind">${kind.label}</div>
+      <div class="hidden-head">${kindIcon(kind)}<span class="hidden-kind">${kind.label}</span></div>
       <p class="hidden-say">look at what you take for granted</p>
       <div class="kind-icons">${kindsForSet(state.setIdx).slice(0, 4).map((k) => kindIcon(k)).join("")}</div></div>
     <div class="col col-tools">
@@ -144,7 +176,7 @@ function renderPlay() {
     <section class="twins">${mkPanel("master", "MASTER")}${mkPanel("twin", "TWIN")}</section>
     ${banner
       ? `<section class="hint-banner"><div class="big">HINT NARROWS, NEVER POINTS</div>
-         <p class="sub">⌂&nbsp; This one hides <b>IN PLAIN SIGHT</b>. A large thing, a small change: look at what you take for granted.</p></section>`
+         <p class="sub">${kindIcon(HIDE_KINDS[0])}<span>This one hides <b>IN PLAIN SIGHT</b>. A large thing, a small change: look at what you take for granted.</span></p></section>`
       : bottomHTML()}`;
   stage.querySelectorAll(".frame").forEach((f) => {
     f.addEventListener("click", (ev) => onPanelClick(ev, f));
@@ -206,7 +238,7 @@ function renderCampaign() {
   const towns = buildTowns();
   const starsGot = state.stars.reduce((a, b) => a + b, 0);
   const townsDone = state.stars.filter((s) => s > 0).length;
-  const offsets = [0, 8, 2, 12, 5, 16]; // simple asymmetric staircase
+  const offsets = [0, 0, 0, 0, 0, 0]; // one shared baseline across all six sets
   const starRow = (n) => `<span class="stars">${"★".repeat(n)}<span class="off">${"★".repeat(3 - n)}</span></span>`;
   const cols = SETS.map((set, si) => {
     const thumbs = set.towns.map((name, ti) => {
@@ -215,10 +247,10 @@ function renderCampaign() {
       const stars = state.stars[si * 3 + ti];
       if (ti === 0) {
         return `<button class="thumb" data-set="${si}" data-town="${ti}">${svg}</button>
-          <div class="town-name"><span>${name}</span>${starRow(stars)}</div>`;
+          <div class="town-name main"><span class="tn">${name}</span>${starRow(stars)}</div>`;
       }
-      return `<div><button class="thumb small" data-set="${si}" data-town="${ti}">${svg}</button>
-        <div class="town-name"><span>${name}</span>${starRow(stars)}</div></div>`;
+      return `<div class="sub-town"><button class="thumb small" data-set="${si}" data-town="${ti}">${svg}</button>
+        <div class="town-name"><span class="tn">${name}</span>${starRow(stars)}</div></div>`;
     });
     const banners = bannerKinds(si).map((k) =>
       `<div class="kind-banner">${kindIcon(k, true)}${k.label}</div>`).join("");
@@ -227,7 +259,7 @@ function renderCampaign() {
       <div class="set-title"><span class="n">${si + 1}</span>${set.name}</div>
       ${thumbs[0]}
       <div class="sub-towns">${thumbs[1]}${thumbs[2]}</div>
-      <div class="find-card"><span class="big-num">${set.base}</span><span class="to-find">to<br>find</span>
+      <div class="find-card"><div class="find-head"><span class="big-num">${set.base}</span><span class="to-find">to<br>find</span></div>
         ${banners}
         <div class="kind-row">${earlier.map((k) => kindIcon(k)).join("")}</div>
       </div></div>`;
@@ -254,8 +286,8 @@ function renderCampaign() {
 
 function renderPayoff() {
   const diffIds = new Set(state.diffs.map((d) => d.id));
-  const crops = state.diffs.map((d) => `
-    <figure><div class="disc">${cropDisc(d, "master")}${d.mut.kind === "GONE" ? `<span class="half"></span>` : ""}</div>
+  const crops = state.diffs.map((d, i) => `
+    <figure><div class="disc split">${splitDisc(d, i)}</div>
     <figcaption>${d.mut.kind}</figcaption></figure>`).join("");
   const howCounts = HIDE_KINDS.map((k, i) => {
     const n = state.diffs.filter((d) => (d.hide ?? 0) % HIDE_KINDS.length === i).length;
@@ -269,9 +301,9 @@ function renderPayoff() {
         <div class="pay-thumb"><div class="thumb">${sceneSVG(state.town, "master", { uid: "pm", mini: true })}</div><small>MASTER</small></div>
         <div class="pay-title"><h2>TWIN MATCHES</h2>
           <div class="pay-stars">
-            <figure><div class="star">★</div><figcaption>the twin matches</figcaption></figure>
-            <figure><div class="star">★</div><figcaption>ten in a row</figcaption></figure>
-            <figure><div class="star">★</div><figcaption>a minute left</figcaption></figure>
+            <figure><div class="star">${STAR_SVG}</div><figcaption>the twin matches</figcaption></figure>
+            <figure><div class="star">${STAR_SVG}</div><figcaption>ten in a row</figcaption></figure>
+            <figure><div class="star">${STAR_SVG}</div><figcaption>a minute left</figcaption></figure>
           </div></div>
         <div class="pay-thumb"><div class="thumb">${sceneSVG(state.town, "twin", { diffIds, uid: "pt", mini: true })}</div><small>TWIN</small></div>
       </div>
@@ -336,18 +368,28 @@ function preset(n) {
     state.lastFind = state.diffs.find((d) => d.id === "sign");
     state.lastValue = 275; state.points = 1500; state.streak = 8;
     state.timeTotal = 180; state.timeLeft = 17;
-    state.popAt = { x: 428, y: 252 };
+    state.popAt = { x: 466, y: 246 };
   } else if (n === "2") {
     const ids = ["w-house-blue", "w-pine", "w-house-red", "w-gift", "w-snowman", "w-smallpine", "w-p4", "w-sled", "w-penguin-a"];
     startTown(3, 0, ids);
-    state.found = new Set(ids);
-    state.points = 1800; state.streak = 6;
-    state.timeTotal = 235; state.timeLeft = 203;
+    // v5: the hint moment comes first — nothing found yet, so no gold
+    // rings at all; FOUND 0 / LEFT 25, 0 points, full clock, one hint spent.
+    state.found = new Set();
+    state.points = 0; state.streak = 0;
+    state.hintsLeft = 2; state.hintsUsed = 1;
     state.hintOn = true;
   } else if (n === "3") {
     state.screen = "campaign";
   } else if (n === "4") {
-    startTown(4, 0);
+    // Curated deal so the payoff grid shows every kind of mutation.
+    // Balanced deal: 5 COLOUR, 6 TURNED, 6 MOVED, 5 GONE, 4 SIZE, 2 SWAP,
+    // and exactly four hiding in each of the first seven ways.
+    const ids = ["sign", "house-red", "crate", "barrel-a", "bollard-b", "crab",
+      "p-green", "p-chef", "cat", "fishcrate", "p-straw", "tree",
+      "lighthouse", "house-green", "buoy", "windowbox", "pot-b",
+      "p-pink", "p-teal", "p-orange", "barrel-b", "p-purple",
+      "sailboat", "motorboat", "anchor", "lantern", "pot-a", "p-redhat"];
+    startTown(4, 0, ids);
     state.found = new Set(state.diffs.map((d) => d.id));
     state.points = 7310; state.timeTotal = 256; state.timeLeft = 172;
     state.screen = "payoff";
@@ -360,9 +402,12 @@ async function boot() {
   else if (params.get("screen") === "campaign") state.screen = "campaign";
   else startTown(1, 0);
   const fonts = Promise.all([
+    document.fonts.load('500 40px Fredoka'),
     document.fonts.load('600 40px Fredoka'),
-    document.fonts.load('900 20px Nunito'),
+    document.fonts.load('700 40px Fredoka'),
+    document.fonts.load('700 20px Nunito'),
     document.fonts.load('800 20px Nunito'),
+    document.fonts.load('900 20px Nunito'),
   ]);
   await Promise.race([fonts, new Promise((r) => setTimeout(r, 2500))]);
   await document.fonts.ready;
