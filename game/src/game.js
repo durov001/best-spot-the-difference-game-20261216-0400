@@ -1,420 +1,475 @@
-import { SETS, HIDE_KINDS, kindsForSet, bannerKinds, buildTowns, counts, assertCounts } from "./data.js";
-import { buildTown, diffsFor, sceneSVG, drawObject, INK } from "./scene.js";
+// The Last Inch of Wax — game shell.
+// One twin in every pair is forged. Seal each slip before the wick
+// drowns, then name its maker.
+import { LOTS, FORGERS, COUNTS, deal } from "./data.js";
+import { renderScene, sceneInner, slipPos, portrait, candle, butterfly, butterflySvg, W, H } from "./scene.js";
 
-const C = assertCounts();
-const stage = document.getElementById("stage");
-const params = new URLSearchParams(location.search);
-const shot = params.get("shot");
+const $ = (sel, el = document) => el.querySelector(sel);
+const stage = $("#stage"), playEl = $("#play"), catEl = $("#catalogue"), payEl = $("#payoff");
 
-const KIND_ICON = {
-  house: `<path d="M6,26 V14 L16,5 L26,14 V26 Z" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="16" cy="19" r="3.4" fill="#d94f3d"/>`,
-  dots: `<g fill="none" stroke="${INK}" stroke-width="3.4"><circle cx="10" cy="12" r="5"/><circle cx="22" cy="10" r="5"/><circle cx="16" cy="21" r="5"/><circle cx="7" cy="23" r="4"/><circle cx="26" cy="22" r="4"/></g>`,
-  bars: `<g stroke="${INK}" stroke-width="5" stroke-linecap="round"><path d="M8,6 v20 M16,6 v20"/><path d="M24,6 v20" stroke="#d94f3d"/></g>`,
-  pair: `<path d="M4,26 L14,7 L24,26 Z" fill="none" stroke="${INK}" stroke-width="3.8"/><path d="M19,26 L26,13 L31,26 Z" fill="#d94f3d"/>`,
-  behind: `<rect x="4" y="12" width="17" height="15" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="24" cy="11" r="7" fill="#d94f3d"/>`,
-  shadow: `<path d="M11,4 v17" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="11" cy="5" r="4" fill="${INK}"/><ellipse cx="20" cy="25" rx="10" ry="4" fill="#d94f3d"/>`,
-  move: `<circle cx="11" cy="18" r="8" fill="none" stroke="${INK}" stroke-width="3.8"/><circle cx="24" cy="18" r="8" fill="#d94f3d"/><path d="M8,6 q9,-5 17,0" fill="none" stroke="${INK}" stroke-width="3.8"/>`,
-  glass: `<rect x="5" y="5" width="22" height="22" fill="none" stroke="${INK}" stroke-width="3.8"/><path d="M16,5 v22 M5,16 h22" stroke="${INK}" stroke-width="3.4"/><circle cx="21" cy="22" r="3" fill="#d94f3d"/>`,
-};
-const kindIcon = (k, light = false) =>
-  `<svg viewBox="0 0 32 32" aria-hidden="true">${light ? KIND_ICON[k.icon].replaceAll(INK, "#ffffff") : KIND_ICON[k.icon]}</svg>`;
-
-const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, "0")}`;
-const fmtPts = (n) => n.toLocaleString("en-US");
+function fit() {
+  const k = Math.min(innerWidth / 1280, innerHeight / 800);
+  stage.style.transform = `translate(-50%,-50%) scale(${k})`;
+}
+addEventListener("resize", fit); fit();
 
 const state = {
-  screen: "play",
-  setIdx: 1, townIdx: 0,
-  town: null, diffs: [], found: new Set(),
-  points: 0, streak: 0, misses: 0, hintsLeft: 3, hintsUsed: 0,
-  timeLeft: 180, timeTotal: 180, timer: null, frozen: false,
-  lastFind: null, lastValue: 0, hintOn: false, lens: false,
-  popAt: null, missAt: null,
-  stars: [3, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 2, 3, 2, 2, 0, 0, 0],
+  screen: "catalogue", lot: LOTS[10], salt: 0, dealt: [], found: [],
+  sovereigns: 312, seconds: 130, totalSeconds: 130, wrong: 0, sight: 5,
+  banner: null, hint: "", glass: false, glassAt: null, fireflies: 3,
+  hintTarget: null, hintLevel: 0, hintFlying: false,
+  paused: false, frozen: false, lastFindAt: 0, combo: 0, accused: null,
+  known: 0, timer: null,
 };
+const forgerOf = (lot) => FORGERS.find((f) => f.id === lot.forger);
+const slipById = (id) => state.dealt.find((s) => s.id === id);
+const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, "0")}`;
 
-function startTown(setIdx, townIdx, forcedIds = []) {
-  state.setIdx = setIdx; state.townIdx = townIdx;
-  const set = SETS[setIdx];
-  const count = set.base + townIdx;
-  state.town = buildTown(set.theme, setIdx * 3 + townIdx + 1);
-  const dealt = diffsFor(state.town, state.town.objects.length);
-  const byId = new Map(state.town.objects.map((o) => [o.id, o]));
-  const forced = forcedIds.map((id) => byId.get(id)).filter(Boolean);
-  const rest = dealt.filter((o) => !forcedIds.includes(o.id));
-  state.diffs = [...forced, ...rest].slice(0, count);
-  state.found = new Set();
-  state.points = 0; state.streak = 0; state.misses = 0;
-  state.hintsLeft = 3; state.hintsUsed = 0;
-  state.timeTotal = 60 + count * 7;
-  state.timeLeft = state.timeTotal;
-  state.lastFind = null; state.hintOn = false; state.lens = false;
-  state.popAt = null; state.missAt = null;
-  state.screen = "play";
+// ---------- play screen ----------
+function ringsSvg(side) {
+  const rings = state.found.map((id, i) => {
+    const sl = slipById(id), p = slipPos(state.lot, side, sl);
+    const rx = sl.r + 12, ry = Math.max(24, sl.r * 0.82 + 8);
+    const bx = Math.min(W - 17, p.x + rx * 0.82), by = Math.max(17, p.y - ry * 0.86);
+    return `<ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#c1272d" stroke-width="5"/>
+      <ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#fdf3d9" stroke-width="1.8" stroke-dasharray="3 7" opacity=".8"/>
+      <circle cx="${bx}" cy="${by}" r="16" fill="#c1272d" stroke="#fdf3d9" stroke-width="2.6"/>
+      <text x="${bx}" y="${by + 6}" text-anchor="middle" font-size="18" font-weight="bold" fill="#fdf3d9" font-family="Georgia,serif">${i + 1}</text>`;
+  }).join("");
+  return `<svg class="ring-layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${rings}</svg>`;
 }
 
-function findValue() {
-  const base = state.found.size < 10 ? 100 : state.found.size < 15 ? 200 : 300;
-  return base + (state.streak >= 8 ? 75 : 0);
+// Where a sent firefly points, on either picture. The first sending
+// circles a small corner of the picture with the slip near its edge;
+// the second lands the firefly exactly on the slip, ringed tight.
+function hintGeom(side) {
+  const sl = slipById(state.hintTarget);
+  if (!sl) return null;
+  const p = slipPos(state.lot, side, sl);
+  if (state.hintLevel >= 2) {
+    const rx = sl.r + 15, ry = Math.max(27, sl.r * 0.82 + 9);
+    return { cx: p.x, cy: p.y, rx, ry, bx: p.x, by: p.y };
+  }
+  const rx = sl.r + 38, ry = sl.r * 0.75 + 30;
+  // A steady lean per slip, so the corner is the same on both pictures
+  // (mirrored where the hanging mirrors) and never dead-centre.
+  const lean = [...sl.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const ang = (lean % 8) * (Math.PI / 4) + 0.4;
+  let cx = p.x + Math.cos(ang) * rx * 0.42;
+  let cy = p.y + Math.sin(ang) * ry * 0.42;
+  if (side === "right" && state.lot.way === "Glass-reversed") cx = 2 * p.x - cx;
+  if (side === "right" && state.lot.way === "Head over heels") { cx = 2 * p.x - cx; cy = 2 * p.y - cy; }
+  cx = Math.min(W - rx - 6, Math.max(rx + 6, cx));
+  cy = Math.min(H - ry - 6, Math.max(ry + 6, cy));
+  return { cx, cy, rx, ry, bx: cx, by: cy - ry };
 }
 
-function headerHTML(opts = {}) {
-  const left = state.diffs.length - state.found.size;
-  const frac = Math.max(0, Math.min(1, state.timeLeft / state.timeTotal));
-  const low = state.timeLeft <= 30;
-  const dots = Array.from({ length: 8 }, (_, i) =>
-    `<i class="${i < Math.min(8, state.streak) ? "" : "off"}"></i>`).join("");
-  const mid = opts.mult
-    ? `<div class="mult-badge"><span class="x">×3</span><small>PAST FIFTEEN:<br>FINDS COUNT TRIPLE</small></div>`
-    : `<div class="streak"><div class="dots">${dots}</div><small>THEN <b>×2</b></small></div>`;
-  return `<header class="top${opts.mult ? " compact" : ""}">
-    <div class="logo disp">DOUBLE HARBOUR</div>
-    <div class="score-line"><span>FOUND</span><span class="num red">${state.found.size}</span>
-      <span class="sep">|</span><span>LEFT</span><span class="num blue">${left}</span></div>
-    ${mid}
-    <div class="timebox"><span class="lbl">TIME</span>
-      <span class="timebar"><i class="${low ? "low" : ""}" style="width:${Math.round(frac * 100)}%"></i></span>
-      <span class="clock ${low ? "low" : ""}">${fmtTime(state.timeLeft)}</span></div>
-    <div class="wrong"><div class="w1">WRONG CLICK</div><div class="w2">−5 s</div></div>
-    <div class="points"><div class="pnum">${fmtPts(state.points)}</div><div class="plbl">POINTS</div></div>
-  </header>`;
+function hintSvg(side) {
+  if (!state.hintTarget || state.hintLevel < 1 || state.hintFlying) return "";
+  if (state.found.includes(state.hintTarget)) return "";
+  const g = hintGeom(side);
+  if (!g) return "";
+  const k = state.hintLevel >= 2 ? 1.48 : 1.34;
+  return `<svg class="hint-layer${state.frozen ? " frozen" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+    <ellipse cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${g.rx.toFixed(1)}" ry="${g.ry.toFixed(1)}" fill="#f6c945" fill-opacity=".15" stroke="#40200e" stroke-width="8" stroke-dasharray="11 8" stroke-linecap="round" opacity=".6"/>
+    <ellipse class="hint-ellipse" data-level="${state.hintLevel}" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${g.rx.toFixed(1)}" ry="${g.ry.toFixed(1)}" fill="none" stroke="#f6c945" stroke-width="4.6" stroke-dasharray="11 8" stroke-linecap="round"/>
+    <g class="hint-butterfly" data-level="${state.hintLevel}" transform="translate(${g.bx.toFixed(1)} ${g.by.toFixed(1)}) scale(${k})">${butterfly()}</g>
+  </svg>`;
 }
 
-const CROP_SCALE = { house: 0.6, lighthouse: 0.46, pine: 0.55, person: 0.92, sailboat: 0.72,
-  motorboat: 0.72, tree: 0.78, snowman: 0.72, reindeer: 0.78, sled: 0.8, sign: 1.3, crab: 0.85,
-  anchor: 1.05, lantern: 1.15, flag: 1.35, pot: 1.4, rope: 1.2, bunting: 0.95, buoy: 1.15, bollard: 1.1,
-  lamp: 0.95, barrel: 1.15, crate: 1.1, cat: 0.95, bauble: 1.6, gift: 1.05, penguin: 0.95 };
-function cropDisc(obj, variant) {
-  const k = CROP_SCALE[obj.type] || 1.0;
-  const o = { ...obj, x: 0, y: 10, s: k };
-  return `<svg viewBox="-48 -60 96 120">${drawObject(o, variant)}</svg>`;
+function glassSvg(side) {
+  if (!state.glass || !state.glassAt) return "";
+  let { x, y } = state.glassAt;
+  if (side === "right" && state.lot.way === "Glass-reversed") x = W - x;
+  if (side === "right" && state.lot.way === "Head over heels") { x = W - x; y = H - y; }
+  const R = 118, zoom = 1.9, id = `glass-${side}`;
+  return `<svg class="glass-layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+    <defs><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${R}"/></clipPath></defs>
+    <g clip-path="url(#${id})">
+      <rect x="${x - R}" y="${y - R}" width="${R * 2}" height="${R * 2}" fill="#fdf3d9"/>
+      <g transform="translate(${x - x * zoom} ${y - y * zoom}) scale(${zoom})">${sceneInner(state.lot, side, state.dealt)}</g>
+    </g>
+    <circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#7a4a12" stroke-width="13"/>
+    <circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#f6c945" stroke-width="5"/>
+    <path d="M${x - 13} ${y} L${x + 13} ${y} M${x} ${y - 13} L${x} ${y + 13}" stroke="#c1272d" stroke-width="2.6"/>
+    <path d="M${x + R * 0.68} ${y + R * 0.68} L${x + R * 0.68 + 74} ${y + R * 0.68 + 74}" stroke="#fdf3d9" stroke-width="25" stroke-linecap="round"/>
+    <path d="M${x + R * 0.68} ${y + R * 0.68} L${x + R * 0.68 + 74} ${y + R * 0.68 + 74}" stroke="#6b3410" stroke-width="17" stroke-linecap="round"/>
+    <circle cx="${x + R * 0.68 + 78}" cy="${y + R * 0.68 + 78}" r="13" fill="#8a5a2b" stroke="#fdf3d9" stroke-width="3.4"/>
+    <circle cx="${x + R * 0.72} ${y + R * 0.72}" r="11" fill="#f6c945" stroke="#7a4a12" stroke-width="3.4"/>
+  </svg>`;
 }
-// One disc, split down the middle: MASTER on the left, TWIN on the right,
-// so the mutation itself is visible without comparing two pictures.
-// A GONE twin keeps a faint ghost of what vanished, never a blank half.
-function splitDisc(obj, idx) {
-  const k = CROP_SCALE[obj.type] || 1.0;
-  const o = { ...obj, x: 0, y: 10, s: k };
-  const gone = obj.mut.kind === "GONE";
-  const twin = gone
-    ? `<g opacity=".18">${drawObject(o, "master")}</g>
-       <circle cx="24" cy="0" r="17" fill="none" stroke="#d94f3d" stroke-width="4.5" stroke-dasharray="6 5"/>
-       <path d="M13,-11 L35,11 M35,-11 L13,11" stroke="#d94f3d" stroke-width="5" stroke-linecap="round"/>`
-    : drawObject(o, "twin");
-  return `<svg viewBox="-48 -60 96 120">
-    <defs>
-      <clipPath id="dl-${idx}"><rect x="-48" y="-60" width="48" height="120"/></clipPath>
-      <clipPath id="dr-${idx}"><rect x="0" y="-60" width="48" height="120"/></clipPath>
-    </defs>
-    <g clip-path="url(#dl-${idx})">${drawObject(o, "master")}</g>
-    <g clip-path="url(#dr-${idx})">${twin}</g>
-    <path d="M0,-60 V60" stroke="#6b4226" stroke-width="4.5"/>
-    <path d="M0,-60 V60" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="5 6"/>
-  </svg><span class="disc-m">M</span><span class="disc-t">T</span>`;
-}
-const STAR_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
-  <path d="M50,6 L62,38 L96,39 L69,60 L79,93 L50,73 L21,93 L31,60 L4,39 L38,38 Z"
-    fill="#f6b73c" stroke="#6b4226" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M50,6 L62,38 L50,50 L38,38 Z" fill="#ffd97a"/></svg>`;
 
-function bottomHTML() {
-  const set = SETS[state.setIdx];
-  const kind = HIDE_KINDS[state.lastFind ? (state.lastFind.hide ?? 0) % HIDE_KINDS.length : 0];
-  const last = state.lastFind;
-  const lastCol = last
-    ? `<div class="last-head"><h3>LAST FIND</h3><span class="plus-chip">+${state.lastValue}</span></div>
-       <div class="last-row">
-         <div class="crop"><div class="disc">${cropDisc(last, "master")}</div><small>MASTER</small></div>
-         <div class="neq">≠</div>
-         <div class="crop"><div class="disc">${cropDisc(last, "twin")}</div><small>TWIN</small></div>
-         <p class="last-say">${last.say}</p>
-       </div>`
-    : `<h3>LAST FIND</h3>
-       <div class="last-row"><p class="last-say">Click what differs, in either picture.<br>
-       ${state.diffs.length} things in the twin are not the same.</p></div>`;
-  const hintDots = [0, 1, 2].map((i) => `<i class="${i < state.hintsLeft ? "" : "off"}"></i>`).join("");
-  return `<section class="bottom">
-    <div class="col col-last">${lastCol}</div>
-    <div class="col col-worth"><h3>A FIND IS WORTH</h3>
-      <div class="worth-row"><span>FIRST TEN</span><span class="worth-chip">100</span></div>
-      <div class="worth-row"><span>PAST TEN</span><span class="worth-chip hot">200</span></div>
-      <p class="worth-note">8 in a row: +200 next</p></div>
-    <div class="col col-hidden"><h3>HIDDEN BY DESIGN</h3>
-      <div class="hidden-head">${kindIcon(kind)}<span class="hidden-kind">${kind.label}</span></div>
-      <p class="hidden-say">look at what you take for granted</p>
-      <div class="kind-icons">${kindsForSet(state.setIdx).slice(0, 4).map((k) => kindIcon(k)).join("")}</div></div>
-    <div class="col col-tools">
-      <button class="tool-btn" id="hint-btn" ${state.hintsLeft ? "" : "disabled"}>
-        <span class="t1">HINT</span><span class="hint-dots">${hintDots}</span>
-        <div class="t2">narrows, never points</div></button>
-      <button class="tool-btn" id="lens-btn"><span class="t1">LENS</span>
-        <div class="t2">both at once</div></button></div>
-    <div class="col col-set"><h3>SET ${state.setIdx + 1} OF ${C.sets}</h3>
-      <div class="set-grid">${SETS.map((s, i) =>
-        `<span class="${i === state.setIdx ? "on" : ""}">${s.base}</span>`).join("")}</div>
-      <p class="set-name">${set.towns[state.townIdx]}</p></div>
-  </section>
-  <div class="footline"><span>Click what differs, in either picture. A wrong click costs 5 s.</span>
-    <span class="counts"><b>${C.sets}</b> sets&nbsp;&nbsp;<b>${C.towns}</b> towns&nbsp;&nbsp;<b>${C.differences}</b> differences, all proven findable</span></div>`;
+function panelHtml(side) {
+  const banner = side === "left" && state.banner
+    ? `<div class="banner"><b>${state.banner.verb}:</b> ${state.banner.what}<span class="plus">+50</span></div>` : "";
+  return `<div class="panel"><span class="rosette tl"></span><span class="rosette tr"></span><span class="rosette bl"></span><span class="rosette br"></span>
+    <div class="scene" data-side="${side}">${renderScene(state.lot, side, state.dealt)}${ringsSvg(side)}${hintSvg(side)}${glassSvg(side)}${banner}</div></div>`;
 }
 
 function renderPlay() {
-  const diffIds = new Set(state.diffs.map((d) => d.id));
-  const mkPanel = (variant, label) => `
-    <div class="panel ${variant}">
-      <div class="tag">${label}</div>
-      <div class="frame" data-variant="${variant}">
-        ${sceneSVG(state.town, variant, { found: state.found, diffIds, hint: state.hintOn, uid: variant })}
+  const lot = state.lot, left = lot.dealt - state.found.length;
+  const dotsFor = (f) => {
+    const n = state.found.filter((id) => slipById(id).kind === f.kind).length;
+    return Array.from({ length: 5 }, (_, i) => `<span class="dot${i < n ? " on" : ""}"></span>`).join("");
+  };
+  const accuse = left === 0 && !state.accused;
+  playEl.innerHTML = `
+  <header class="bar">
+    <span class="chip">Lot ${lot.n} of ${COUNTS.pictures}</span>
+    ${lot.wayIndex ? `<span class="chip red">${lot.way}</span>` : ""}
+    <h1 class="lot-title">${lot.title}</h1>
+    <div class="spacer"></div>
+    <p class="brief">One twin is a <b>forgery</b>. Seal each slip before the wick drowns, then <b>name its maker</b>.</p>
+    <div class="sovereigns">${state.sovereigns} <small>sovereigns</small></div>
+    <button class="icon-btn" id="btn-music" title="Music">♪</button>
+    <button class="icon-btn" id="btn-pause" title="Pause">${state.paused ? "▶" : "❚❚"}</button>
+  </header>
+  <main class="arena">
+    ${panelHtml("left")}
+    <div class="column">
+      <div class="count-card"><div class="big">${left}</div><div class="still">still to find</div>
+      <div class="found">${state.found.length} of ${lot.dealt} found</div></div>
+      <div class="candle-well">
+        <div class="candle-art">${candle(Math.max(0.04, state.seconds / state.totalSeconds), state.fireflies, state.frozen)}</div>
+        <div class="clock">${fmt(state.seconds)}</div>
+        <div class="stock-label">fireflies</div>
+        <div class="stock-dots">${[0, 1, 2].map((i) => `<span class="stock-dot${i < state.fireflies ? " on" : ""}"></span>`).join("")}</div>
       </div>
-      ${state.popAt && variant === "twin"
-        ? `<div class="plus-pop" style="left:${(state.popAt.x / 612) * 100}%;top:${(state.popAt.y / 452) * 100 + 4}%">+${state.lastValue}</div>` : ""}
-      ${state.missAt && state.missAt.variant === variant
-        ? `<div class="miss-x" style="left:${(state.missAt.x / 612) * 100}%;top:${(state.missAt.y / 452) * 100}%">✕</div>` : ""}
-    </div>`;
-  const banner = state.hintOn && shot === "2";
-  stage.innerHTML = `${headerHTML()}
-    <section class="twins">${mkPanel("master", "MASTER")}${mkPanel("twin", "TWIN")}</section>
-    ${banner
-      ? `<section class="hint-banner"><div class="big">HINT NARROWS, NEVER POINTS</div>
-         <p class="sub">${kindIcon(HIDE_KINDS[0])}<span>This one hides <b>IN PLAIN SIGHT</b>. A large thing, a small change: look at what you take for granted.</span></p></section>`
-      : bottomHTML()}`;
-  stage.querySelectorAll(".frame").forEach((f) => {
-    f.addEventListener("click", (ev) => onPanelClick(ev, f));
-    if (state.lens) f.querySelector("svg").style.transform = "scale(1.55)";
-  });
-  const hb = document.getElementById("hint-btn");
-  if (hb) hb.addEventListener("click", useHint);
-  const lb = document.getElementById("lens-btn");
-  if (lb) lb.addEventListener("click", () => { state.lens = !state.lens; render(); });
-}
-
-function onPanelClick(ev, frame) {
-  if (state.frozen) return;
-  const rect = frame.getBoundingClientRect();
-  const x = ((ev.clientX - rect.left) / rect.width) * 612;
-  const y = ((ev.clientY - rect.top) / rect.height) * 452;
-  const hit = state.diffs
-    .filter((d) => !state.found.has(d.id))
-    .map((d) => ({ d, dist: Math.hypot(d.x - x, d.y - y) }))
-    .sort((a, b) => a.dist - b.dist)[0];
-  if (hit && hit.dist <= 40) {
-    state.lastValue = findValue();
-    state.points += state.lastValue;
-    state.found.add(hit.d.id);
-    state.streak += 1;
-    state.lastFind = hit.d;
-    state.popAt = { x: hit.d.x, y: hit.d.y };
-    state.missAt = null;
-    state.hintOn = false;
-    if (state.found.size === state.diffs.length) { finishTown(); return; }
-  } else {
-    state.misses += 1;
-    state.streak = 0;
-    state.timeLeft = Math.max(0, state.timeLeft - 5);
-    state.missAt = { x, y, variant: frame.dataset.variant };
-    state.popAt = null;
-    frame.classList.add("shake");
-  }
-  render();
-}
-
-function useHint() {
-  if (!state.hintsLeft || state.frozen) return;
-  state.hintsLeft -= 1;
-  state.hintsUsed += 1;
-  state.hintOn = true; // narrows the search to a ringed region; never points at the thing
-  render();
-}
-
-function finishTown() {
-  clearInterval(state.timer);
-  const idx = state.setIdx * 3 + state.townIdx;
-  state.stars[idx] = 3;
-  state.screen = "payoff";
-  render();
-}
-
-function renderCampaign() {
-  const towns = buildTowns();
-  const starsGot = state.stars.reduce((a, b) => a + b, 0);
-  const townsDone = state.stars.filter((s) => s > 0).length;
-  const offsets = [0, 0, 0, 0, 0, 0]; // one shared baseline across all six sets
-  const starRow = (n) => `<span class="stars">${"★".repeat(n)}<span class="off">${"★".repeat(3 - n)}</span></span>`;
-  const cols = SETS.map((set, si) => {
-    const thumbs = set.towns.map((name, ti) => {
-      const town = buildTown(set.theme, si * 3 + ti + 1);
-      const svg = sceneSVG(town, "master", { uid: `c${si}-${ti}`, mini: true });
-      const stars = state.stars[si * 3 + ti];
-      if (ti === 0) {
-        return `<button class="thumb" data-set="${si}" data-town="${ti}">${svg}</button>
-          <div class="town-name main"><span class="tn">${name}</span>${starRow(stars)}</div>`;
-      }
-      return `<div class="sub-town"><button class="thumb small" data-set="${si}" data-town="${ti}">${svg}</button>
-        <div class="town-name"><span class="tn">${name}</span>${starRow(stars)}</div></div>`;
-    });
-    const banners = bannerKinds(si).map((k) =>
-      `<div class="kind-banner">${kindIcon(k, true)}${k.label}</div>`).join("");
-    const earlier = kindsForSet(si).slice(0, -bannerKinds(si).length);
-    return `<div class="set-col" style="padding-top:${offsets[si]}px">
-      <div class="set-title"><span class="n">${si + 1}</span>${set.name}</div>
-      ${thumbs[0]}
-      <div class="sub-towns">${thumbs[1]}${thumbs[2]}</div>
-      <div class="find-card"><div class="find-head"><span class="big-num">${set.base}</span><span class="to-find">to<br>find</span></div>
-        ${banners}
-        <div class="kind-row">${earlier.map((k) => kindIcon(k)).join("")}</div>
-      </div></div>`;
-  }).join("");
-  stage.innerHTML = `
-    <div class="camp-head">
-      <div><div class="logo disp">DOUBLE HARBOUR</div>
-        <h2>6 SETS, EACH HIDES HARDER</h2>
-        <p>Two toy towns, built to be the same. In the twin <b>16 to 33 things</b>
-        are not. Every set hides them in <b>one more way</b>.</p></div>
-      <div class="camp-tally"><span class="star">★</span> ${starsGot} of ${C.stars} stars<br>
-        <span class="dot">●</span> ${townsDone} of ${C.towns} towns</div>
     </div>
-    <section class="camp-grid">${cols}</section>
-    <p class="camp-foot">${C.differences} differences in all · click what differs in either picture · a wrong click costs 5 s · H hint · L lens · P pause · M towns</p>`;
-  stage.querySelectorAll(".thumb").forEach((t) =>
-    t.addEventListener("click", () => {
-      startTown(Number(t.dataset.set), Number(t.dataset.town));
-      startTimer();
-      render();
-    }));
-  void towns;
-}
-
-function renderPayoff() {
-  const diffIds = new Set(state.diffs.map((d) => d.id));
-  const crops = state.diffs.map((d, i) => `
-    <figure><div class="disc split">${splitDisc(d, i)}</div>
-    <figcaption>${d.mut.kind}</figcaption></figure>`).join("");
-  const howCounts = HIDE_KINDS.map((k, i) => {
-    const n = state.diffs.filter((d) => (d.hide ?? 0) % HIDE_KINDS.length === i).length;
-    return `<span class="how-item">${kindIcon(k)}${n}${i === 5 ? `<span class="fooled">fooled longest</span>` : ""}</span>`;
-  }).join("");
-  const nextSet = state.townIdx < 2 ? state.setIdx : Math.min(5, state.setIdx + 1);
-  const nextTown = state.townIdx < 2 ? state.townIdx + 1 : 0;
-  stage.innerHTML = `${headerHTML({ mult: true })}
-    <section class="pay-panel">
-      <div class="pay-top">
-        <div class="pay-thumb"><div class="thumb">${sceneSVG(state.town, "master", { uid: "pm", mini: true })}</div><small>MASTER</small></div>
-        <div class="pay-title"><h2>TWIN MATCHES</h2>
-          <div class="pay-stars">
-            <figure><div class="star">${STAR_SVG}</div><figcaption>the twin matches</figcaption></figure>
-            <figure><div class="star">${STAR_SVG}</div><figcaption>ten in a row</figcaption></figure>
-            <figure><div class="star">${STAR_SVG}</div><figcaption>a minute left</figcaption></figure>
-          </div></div>
-        <div class="pay-thumb"><div class="thumb">${sceneSVG(state.town, "twin", { diffIds, uid: "pt", mini: true })}</div><small>TWIN</small></div>
+    ${panelHtml("right")}
+  </main>
+  <section class="bottom">
+    ${FORGERS.map((f) => `
+      <button class="forger${accuse ? " accuse" : ""}" data-forger="${f.id}" title="${accuse ? "Name " + f.name : f.name + " " + f.line}">
+        <span class="face">${portrait(f.animal, f.bg, f.coat)}</span>
+        <span class="who"><span class="name">${f.name}</span><span class="line">${f.line}</span>
+        <span class="dots">${dotsFor(f)}</span></span>
+      </button>`).join("")}
+    <div class="hint-card">
+      <div class="chips">${state.dealt.map((_, i) => `<span class="n${i < state.found.length ? " on" : ""}">${i + 1}</span>`).join("")}</div>
+      <p class="hint-text">${state.hint}</p>
+      <div class="hint-btns">
+        <button class="tool-btn" id="btn-firefly"><span class="key">H</span>Send a firefly ${"●".repeat(state.fireflies)}${"○".repeat(3 - state.fireflies)}</button>
+        <button class="tool-btn${state.glass ? " on" : ""}" id="btn-glass"><span class="key">L</span>Glass</button>
+        <span class="sight">Sharp sight ×${state.sight}</span>
       </div>
-      <div class="crop-grid">${crops}</div>
-      <div class="how-row"><span class="how-lbl">HOW<br>THEY<br>HID</span>${howCounts}</div>
-      <div class="pay-foot">
-        <div><span class="pay-points">${fmtPts(state.points)} points</span>
-          <span class="new-best">new best</span>
-          <span class="pay-stats">&nbsp; ${fmtTime(state.timeLeft)} left · ${state.misses} misses · ${state.hintsUsed} hints</span>
-          <div class="pay-btns">
-            <button class="pay-btn main" id="next-btn">Next town: ${SETS[nextSet].towns[nextTown]}</button>
-            <button class="pay-btn" id="again-btn">Again</button>
-            <button class="pay-btn" id="towns-btn">All towns</button>
-          </div></div>
-        <div class="stamp">ALL ${state.diffs.length} PROVEN<br>FINDABLE</div>
+    </div>
+  </section>
+  <footer class="strip"><span class="brand">The Last Inch of Wax</span>
+    <span>${COUNTS.pictures} pictures · ${COUNTS.slips} slips · ${COUNTS.forgers} forgers · ${COUNTS.ways} ways to hang a lot</span></footer>`;
+  wirePlay();
+}
+
+function scenePoint(ev, el) {
+  const r = el.getBoundingClientRect();
+  const k = Math.max(r.width / W, r.height / H);
+  const ox = (r.width - W * k) / 2, oy = (r.height - H * k) / 2;
+  return { x: (ev.clientX - r.left - ox) / k, y: (ev.clientY - r.top - oy) / k };
+}
+
+function wirePlay() {
+  for (const el of playEl.querySelectorAll(".scene")) {
+    el.addEventListener("click", (ev) => press(el.dataset.side, scenePoint(ev, el)));
+    el.addEventListener("mousemove", (ev) => {
+      if (!state.glass) return;
+      let p = scenePoint(ev, el);
+      if (el.dataset.side === "right" && state.lot.way === "Glass-reversed") p = { x: W - p.x, y: p.y };
+      if (el.dataset.side === "right" && state.lot.way === "Head over heels") p = { x: W - p.x, y: H - p.y };
+      state.glassAt = p;
+      for (const s2 of playEl.querySelectorAll(".scene")) {
+        const old = s2.querySelector(".glass-layer");
+        const tmp = document.createElement("div");
+        tmp.innerHTML = glassSvg(s2.dataset.side);
+        if (old && tmp.firstChild) old.replaceWith(tmp.firstChild);
+        else if (tmp.firstChild) s2.appendChild(tmp.firstChild);
+      }
+    });
+  }
+  for (const b of playEl.querySelectorAll(".forger")) b.addEventListener("click", () => accuse(b.dataset.forger));
+  $("#btn-firefly").addEventListener("click", sendFirefly);
+  $("#btn-glass").addEventListener("click", toggleGlass);
+  $("#btn-pause").addEventListener("click", () => { state.paused = !state.paused; renderPlay(); });
+  $("#btn-music").addEventListener("click", () => { state.hint = "The saleroom piano plays on, very quietly."; renderPlay(); });
+}
+
+function press(side, p) {
+  if (state.accused || state.paused) return;
+  const hit = state.dealt.find((sl) => {
+    if (state.found.includes(sl.id)) return false;
+    const q = slipPos(state.lot, side, sl);
+    return Math.hypot(p.x - q.x, p.y - q.y) <= sl.r + 20;
+  });
+  if (!hit) {
+    state.wrong++; state.sight = Math.max(1, state.sight - 1); state.combo = 0;
+    state.hint = "Nothing there but varnish. The candle notices.";
+    renderPlay(); return;
+  }
+  seal(hit);
+}
+
+function seal(sl) {
+  state.found.push(sl.id);
+  if (state.hintTarget === sl.id) { state.hintTarget = null; state.hintLevel = 0; }
+  state.sovereigns += 50;
+  const f = FORGERS.find((x) => x.kind === sl.kind);
+  state.banner = { verb: f.verb, what: sl.what };
+  const now = performance.now();
+  state.combo = now - state.lastFindAt < 14000 ? state.combo + 1 : 0;
+  state.lastFindAt = now;
+  const left = state.lot.dealt - state.found.length;
+  state.hint = left === 0
+    ? "Every slip sealed. <b>Name the forger.</b>"
+    : state.combo > 0
+      ? `Find another within <b>14 seconds</b> for <b>50 sovereigns</b>.`
+      : `${left} slip${left === 1 ? "" : "s"} still hiding. The flame is patient, briefly.`;
+  renderPlay();
+}
+
+// Send one firefly from the flame. It flies to the same slip in both
+// pictures at once: the first sending circles a small corner, a second
+// sending for the same slip lands it exactly on the slip. Each sending
+// spends one firefly from the stock circling the candle.
+function sendFirefly() {
+  if (state.accused || state.paused || state.hintFlying) return;
+  const left = state.dealt.filter((sl) => !state.found.includes(sl.id));
+  if (!left.length) return;
+  if (state.fireflies <= 0) {
+    state.hint = "No fireflies left. The candle keeps its secret.";
+    renderPlay(); return;
+  }
+  const escalating = state.hintTarget && state.hintLevel === 1 &&
+    left.some((sl) => sl.id === state.hintTarget);
+  if (escalating) {
+    state.hintLevel = 2;
+    state.hint = "It lands <b>right on the slip</b>. Seal it.";
+  } else {
+    const pool = left.filter((sl) => sl.id !== state.hintTarget);
+    const pick = (pool.length ? pool : left)[Math.floor(Math.random() * (pool.length || left.length))];
+    state.hintTarget = pick.id;
+    state.hintLevel = 1;
+    state.hint = "It circles a corner. <b>Send one more</b> to land on it.";
+  }
+  state.fireflies--;
+  state.hintFlying = true;
+  renderPlay();
+
+  // Two copies leave the flame together, one for each picture, and
+  // arrive where the hint butterfly will sit. The dashed corner (or
+  // the tight ring) is only revealed once they land.
+  const sr = stage.getBoundingClientRect();
+  const scale = sr.width / 1280;
+  const flame = playEl.querySelector(".flame-core").getBoundingClientRect();
+  const from = {
+    x: (flame.left + flame.width / 2 - sr.left) / scale,
+    y: (flame.top + flame.height / 2 - sr.top) / scale,
+  };
+  const flights = ["left", "right"].map((side) => {
+    const scene = playEl.querySelector(`.scene[data-side="${side}"]`);
+    const r = scene.getBoundingClientRect();
+    const k = Math.max(r.width / W, r.height / H);
+    const g = hintGeom(side);
+    const to = {
+      x: (r.left - sr.left) / scale + (g.bx * k + (r.width - W * k) / 2) / scale,
+      y: (r.top - sr.top) / scale + (g.by * k + (r.height - H * k) / 2) / scale,
+    };
+    const fly = document.createElement("div");
+    fly.className = "firefly flying";
+    fly.innerHTML = butterflySvg(58);
+    fly.style.left = `${to.x - 29}px`;
+    fly.style.top = `${to.y - 24}px`;
+    stage.appendChild(fly);
+    const dx = from.x - to.x, dy = from.y - to.y;
+    fly.animate([
+      { transform: `translate(${dx}px, ${dy}px) rotate(${side === "left" ? -16 : 16}deg) scale(.8)` },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 64}px) rotate(${side === "left" ? 9 : -9}deg) scale(1.08)`, offset: 0.55 },
+      { transform: "translate(0, 0) rotate(0deg) scale(1)" },
+    ], { duration: 950, easing: "ease-in-out" });
+    return fly;
+  });
+  setTimeout(() => {
+    for (const fly of flights) fly.remove();
+    state.hintFlying = false;
+    if (state.screen === "play" && !state.accused) renderPlay();
+  }, 980);
+}
+
+function toggleGlass() {
+  state.glass = !state.glass;
+  if (state.glass && !state.glassAt) state.glassAt = { x: 287, y: 280 };
+  renderPlay();
+}
+
+function accuse(id) {
+  if (state.lot.dealt - state.found.length > 0) {
+    const f = FORGERS.find((x) => x.id === id);
+    state.hint = `${f.name} ${f.line}. Seal every slip first, then accuse.`;
+    renderPlay(); return;
+  }
+  state.accused = id;
+  renderPayoff(id === state.lot.forger);
+}
+
+// ---------- payoff ----------
+function renderPayoff(won) {
+  const lot = state.lot, f = forgerOf(lot);
+  const sealedAll = state.found.length === lot.dealt;
+  const lines = [
+    [`${state.found.length} slips sealed in ${fmt(state.totalSeconds - state.seconds)}, sharpest sight ×${state.sight}`, state.found.length * 40],
+    [sealedAll && won ? "Forger named with every slip sealed" : won ? "Forger named" : "The wrong name was called", won ? 20 : 0],
+    [`Fireflies still circling: ${state.fireflies} of 3`, state.fireflies * 25],
+    [state.wrong === 0 ? "Not one wrong press" : `${state.wrong} wrong press${state.wrong > 1 ? "es" : ""}`, state.wrong === 0 ? 20 : 0],
+  ];
+  const total = lines.reduce((a, [, v]) => a + v, 0);
+  state.known = Math.max(state.known, state.found.length);
+  payEl.innerHTML = `
+  <div class="pay-card">
+    <h2>${won ? `Sold! ${f.name} did it.` : "The hammer falls elsewhere."}</h2>
+    <div class="pay-cols">
+      <div class="pay-left">
+        <div class="pay-face">${portrait(f.animal, f.bg, f.coat)}<span class="guilty">GUILTY</span></div>
+        <p>${f.name} ${f.line}.<br>The <b>right picture</b> was the forgery.</p>
       </div>
-    </section>`;
-  document.getElementById("next-btn").addEventListener("click", () => { startTown(nextSet, nextTown); startTimer(); render(); });
-  document.getElementById("again-btn").addEventListener("click", () => { startTown(state.setIdx, state.townIdx); startTimer(); render(); });
-  document.getElementById("towns-btn").addEventListener("click", () => { state.screen = "campaign"; render(); });
+      <div class="pay-right">
+        <div class="slip-list">
+          ${state.dealt.map((sl, i) => {
+            const sf = FORGERS.find((x) => x.kind === sl.kind);
+            return `<div class="row"><span class="n${sl.kind === f.kind ? " hot" : ""}">${i + 1}</span>
+              <span><b>${sf.verb}</b> ${sl.what}</span></div>`;
+          }).join("")}
+        </div>
+        <div class="score-lines">
+          <table>${lines.map(([t, v]) => `<tr><td>${t}</td><td class="v">+${v}</td></tr>`).join("")}</table>
+          <div class="total"><div class="amt">${total}</div><div class="unit">sovereigns</div><div class="best">a new best</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="pay-btns">
+      <button class="pay-btn red" id="pay-next">Next lot</button>
+      <button class="pay-btn" id="pay-again">Again, new slips</button>
+      <button class="pay-btn" id="pay-cat">Catalogue</button>
+    </div>
+  </div>`;
+  payEl.classList.add("show");
+  $("#pay-next").addEventListener("click", () => startLot(LOTS[lot.n % LOTS.length], 0));
+  $("#pay-again").addEventListener("click", () => startLot(lot, state.salt + 1));
+  $("#pay-cat").addEventListener("click", showCatalogue);
 }
 
-function render() {
-  if (state.screen === "campaign") renderCampaign();
-  else if (state.screen === "payoff") renderPayoff();
-  else renderPlay();
-  fitStage();
+// ---------- catalogue ----------
+function showCatalogue() {
+  state.screen = "catalogue";
+  stopTimer();
+  payEl.classList.remove("show");
+  playEl.style.display = "none";
+  catEl.classList.add("show");
+  catEl.innerHTML = `
+    <h1>The Last Inch of Wax</h1>
+    <p class="sub">One twin in every pair is a <b>forgery</b>. Seal each slip before the wick drowns, then <b>name its maker</b>.</p>
+    <div class="grid">
+      ${LOTS.map((lot) => `
+        <button class="lot-card" data-lot="${lot.n}">
+          <span class="frame"><span class="num">${lot.n}</span>
+            ${lot.wayIndex ? `<span class="way">${lot.way}</span>` : ""}
+            <span class="thumb">${renderScene(lot, "left", deal(lot))}</span></span>
+          <span class="plate"><span class="t">${lot.title}</span><br><span class="c">${lot.dealt} slips to find</span></span>
+        </button>`).join("")}
+    </div>
+    <div class="cat-btns">
+      <button class="cat-btn red" data-open="1"><div class="a">Open the sale</div><div class="b">Lot 1 of ${COUNTS.pictures}</div></button>
+      <button class="cat-btn" data-open="11"><div class="a">Lot of the day</div><div class="b">16 December</div></button>
+      <button class="cat-btn" data-open="18"><div class="a">The Long Wick</div><div class="b">one flame, no end</div></button>
+      <button class="cat-btn" id="cat-case"><div class="a">Evidence book</div><div class="b">${state.known} of ${COUNTS.slips} slips known</div></button>
+      <button class="cat-btn" id="cat-candle"><div class="a">By flame</div><div class="b">timed: click for none</div></button>
+      <button class="cat-btn" id="cat-rules"><div class="a">House rules</div><div class="b">and keys</div></button>
+    </div>
+    <footer class="strip"><span>${COUNTS.pictures} pictures · ${COUNTS.slips} slips · ${COUNTS.forgers} forgers · ${COUNTS.ways} ways to hang a lot</span></footer>`;
+  for (const b of catEl.querySelectorAll(".lot-card")) b.addEventListener("click", () => startLot(LOTS[+b.dataset.lot - 1], 0));
+  for (const b of catEl.querySelectorAll("[data-open]")) b.addEventListener("click", () => startLot(LOTS[+b.dataset.open - 1], 0));
+  $("#cat-case").addEventListener("click", () => startLot(LOTS[10], 0));
+  $("#cat-candle").addEventListener("click", () => startLot(LOTS[6], 0));
+  $("#cat-rules").addEventListener("click", () => startLot(LOTS[0], 0));
 }
 
-function fitStage() {
-  const s = Math.min(innerWidth / 1280, innerHeight / 800);
-  stage.style.transform = `scale(${s})`;
-}
-addEventListener("resize", fitStage);
-
+// ---------- flow ----------
+function stopTimer() { if (state.timer) clearInterval(state.timer); state.timer = null; }
 function startTimer() {
-  clearInterval(state.timer);
+  stopTimer();
   if (state.frozen) return;
   state.timer = setInterval(() => {
-    if (state.screen !== "play") return;
-    state.timeLeft = Math.max(0, state.timeLeft - 1);
-    if (state.timeLeft === 0) { clearInterval(state.timer); state.screen = "campaign"; }
-    render();
+    if (state.paused || state.accused || state.screen !== "play") return;
+    state.seconds = Math.max(0, state.seconds - 1);
+    if (state.seconds === 0) {
+      stopTimer();
+      state.found = state.dealt.map((s) => s.id);
+      state.hint = "The flame died. Every slip is shown — name the forger from the evidence.";
+      renderPlay(); return;
+    }
+    renderPlay();
   }, 1000);
 }
 
-document.addEventListener("keydown", (ev) => {
-  const k = ev.key.toLowerCase();
-  if (k === "h") useHint();
-  if (k === "l") { state.lens = !state.lens; render(); }
-  if (k === "m") { state.screen = "campaign"; render(); }
-  if (k === "p") { state.frozen = !state.frozen; if (!state.frozen) startTimer(); else clearInterval(state.timer); }
+function startLot(lot, salt) {
+  Object.assign(state, {
+    screen: "play", lot, salt, dealt: deal(lot, salt), found: [],
+    sovereigns: 312, wrong: 0, sight: 5, banner: null, glass: false, glassAt: null,
+    fireflies: 3, hintTarget: null, hintLevel: 0, hintFlying: false,
+    paused: false, accused: null, combo: 0,
+    hint: "One twin is a <b>forgery</b>. Press a slip to seal it.",
+  });
+  state.totalSeconds = 46 + lot.dealt * 9;
+  state.seconds = state.totalSeconds;
+  catEl.classList.remove("show");
+  payEl.classList.remove("show");
+  playEl.style.display = "flex";
+  renderPlay(); startTimer();
+}
+
+addEventListener("keydown", (ev) => {
+  if (state.screen !== "play") return;
+  if (ev.key === "h" || ev.key === "H") sendFirefly();
+  if (ev.key === "l" || ev.key === "L") toggleGlass();
 });
 
-/* ---------- shot presets (deterministic screenshots) ---------- */
-function preset(n) {
+// ---------- deterministic hanging for the catalogue photographs ----------
+function shot(n) {
   state.frozen = true;
-  if (n === "1") {
-    const ids = ["tree", "house-green", "lighthouse", "p-pink", "p-green", "p-chef", "buoy", "cat", "sign"];
-    startTown(1, 0, ids);
-    state.found = new Set(ids);
-    state.lastFind = state.diffs.find((d) => d.id === "sign");
-    state.lastValue = 275; state.points = 1500; state.streak = 8;
-    state.timeTotal = 180; state.timeLeft = 17;
-    state.popAt = { x: 466, y: 246 };
-  } else if (n === "2") {
-    const ids = ["w-house-blue", "w-pine", "w-house-red", "w-gift", "w-snowman", "w-smallpine", "w-p4", "w-sled", "w-penguin-a"];
-    startTown(3, 0, ids);
-    // v5: the hint moment comes first — nothing found yet, so no gold
-    // rings at all; FOUND 0 / LEFT 25, 0 points, full clock, one hint spent.
-    state.found = new Set();
-    state.points = 0; state.streak = 0;
-    state.hintsLeft = 2; state.hintsUsed = 1;
-    state.hintOn = true;
-  } else if (n === "3") {
-    state.screen = "campaign";
-  } else if (n === "4") {
-    // Curated deal so the payoff grid shows every kind of mutation.
-    // Balanced deal: 5 COLOUR, 6 TURNED, 6 MOVED, 5 GONE, 4 SIZE, 2 SWAP,
-    // and exactly four hiding in each of the first seven ways.
-    const ids = ["sign", "house-red", "crate", "barrel-a", "bollard-b", "crab",
-      "p-green", "p-chef", "cat", "fishcrate", "p-straw", "tree",
-      "lighthouse", "house-green", "buoy", "windowbox", "pot-b",
-      "p-pink", "p-teal", "p-orange", "barrel-b", "p-purple",
-      "sailboat", "motorboat", "anchor", "lantern", "pot-a", "p-redhat"];
-    startTown(4, 0, ids);
-    state.found = new Set(state.diffs.map((d) => d.id));
-    state.points = 7310; state.timeTotal = 256; state.timeLeft = 172;
-    state.screen = "payoff";
+  if (n === 4) { showCatalogue(); return; }
+  if (n === 1 || n === 3) {
+    startLot(LOTS[10], 0);
+    const order = ["market-5", "market-3", "market-4", "market-1", "market-6"];
+    state.found = n === 1 ? order : state.dealt.map((s) => s.id);
+    state.sovereigns = n === 1 ? 562 : 832;
+    // Early in the lot: the candle still stands tall under a big flame,
+    // the clock reads 2:02, and all three fireflies still circle it —
+    // none sent yet, so no hint ring on either picture.
+    state.totalSeconds = 136; state.seconds = 122;
+    state.banner = { verb: "Repainted", what: "the lantern-seller's coat" };
+    state.fireflies = 3; state.hintTarget = null; state.hintLevel = 0;
+    state.hint = "Three fireflies circle the flame. <b>Send one</b> for a hint.";
+    renderPlay();
+    if (n === 3) { state.fireflies = 1; state.hintTarget = null; state.hintLevel = 0; state.accused = "livia"; state.totalSeconds = 194; state.seconds = 47; renderPayoff(true); }
+    return;
+  }
+  if (n === 2) {
+    startLot(LOTS[6], 0);
+    state.found = ["express-0", "express-1", "express-2", "express-3", "express-4"];
+    state.sovereigns = 450;
+    // Late in the lot, the opposite state: the candle has melted to a
+    // slumped stub under a small flame, the clock reads 0:21, and two
+    // fireflies have been sent — the second has landed right on the
+    // slip in both pictures, leaving one still circling.
+    state.totalSeconds = 127; state.seconds = 21;
+    state.fireflies = 1; state.hintTarget = "express-7"; state.hintLevel = 2;
+    state.banner = { verb: "Spun", what: "the signal arm" };
+    state.hint = "Landed <b>right on the slip</b>. Seal it, quick!";
+    state.glass = true; state.glassAt = { x: 152, y: 364 };
+    renderPlay();
   }
 }
 
-/* ---------- boot: deterministic font gate ---------- */
-async function boot() {
-  if (shot) preset(shot);
-  else if (params.get("screen") === "campaign") state.screen = "campaign";
-  else startTown(1, 0);
-  const fonts = Promise.all([
-    document.fonts.load('500 40px Fredoka'),
-    document.fonts.load('600 40px Fredoka'),
-    document.fonts.load('700 40px Fredoka'),
-    document.fonts.load('700 20px Nunito'),
-    document.fonts.load('800 20px Nunito'),
-    document.fonts.load('900 20px Nunito'),
-  ]);
-  await Promise.race([fonts, new Promise((r) => setTimeout(r, 2500))]);
-  await document.fonts.ready;
-  window.__fontsReady = true;
-  document.body.classList.add("fonts-ready");
-  render();
-  startTimer();
-  window.__game = { state, counts: C };
-}
-boot();
+const m = location.hash.match(/shot([1-4])/);
+if (m) shot(+m[1]); else showCatalogue();
+
+// Font gate: nothing is photographed until the serif is truly in the room.
+document.fonts.ready.then(() => { window.__ready = true; });
+window.__counts = COUNTS;
