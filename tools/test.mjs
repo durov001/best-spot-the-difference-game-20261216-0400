@@ -51,10 +51,10 @@ await promisify(execFile)("node", [join(root, "main.ts")], {
   env: { ...process.env, MAKEFUN_OUTPUT_DIR: out },
 });
 const dossier = JSON.parse(await readFile(join(out, "dossier.json"), "utf8"));
-ok("dossier.json written with counts",
-  dossier.counts.pictures === 18 && dossier.counts.slips === 360 &&
-  dossier.counts.forgers === 4 && dossier.counts.ways === 6);
-ok("dossier names 4 screenshots", dossier.screenshots.length === 4);
+ok("dossier.json is canonical makefun/dossier/v1 with 4 base64 images",
+  dossier.schema === "makefun/dossier/v1" && dossier.images.length === 4 &&
+  dossier.images.every((i) => i.base64 && i.base64.length > 100000));
+ok("dossier is large (base64 cargo)", JSON.stringify(dossier).length > 500000);
 const gameIndex = await readFile(join(out, "game", "index.html"), "utf8");
 ok("game/index.html copied", gameIndex.includes("The Last Inch of Wax"));
 const outShots = (await readdir(join(out, "screenshots"))).filter((f) => f.endsWith(".png"));
