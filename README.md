@@ -37,10 +37,10 @@ Nunito are bundled locally). Keys: **H** hint · **L** lens · **P** pause ·
 
 ## Screenshots
 
-![Double Harbour cover](screenshots/1-double-harbour-cover.jpg)
-![Hint narrows, never points](screenshots/2-hint-narrows.jpg)
-![Six sets, each hides harder](screenshots/3-six-sets.jpg)
-![Twin matches](screenshots/4-twin-matches.jpg)
+![Double Harbour cover](screenshots/1-double-harbour-cover-v5.jpg)
+![Hint narrows, never points](screenshots/2-hint-narrows-v5.jpg)
+![Six sets, each hides harder](screenshots/3-six-sets-v5.jpg)
+![Twin matches](screenshots/4-twin-matches-v5.jpg)
 
 ## Layout
 
