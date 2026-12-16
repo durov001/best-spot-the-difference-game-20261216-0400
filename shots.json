@@ -1,1 +1,27 @@
-{"screenshots": [{"caption": "DOUBLE HARBOUR — MASTER and TWIN harbour towns, found 9, left 10, last find: the sign swapped its fish for an anchor", "file": "screenshots/1-double-harbour-cover-v5.jpg", "height": 800, "width": 1280}, {"caption": "HINT NARROWS, NEVER POINTS — winter skating pond, nothing found yet, the hint zooms to one small region and names how it hides", "file": "screenshots/2-hint-narrows-v5.jpg", "height": 800, "width": 1280}, {"caption": "6 SETS, EACH HIDES HARDER — 16/19/22/25/28/31 to find, one more way to hide per set", "file": "screenshots/3-six-sets-v5.jpg", "height": 800, "width": 1280}, {"caption": "TWIN MATCHES — three stars, all 28 differences proven findable", "file": "screenshots/4-twin-matches-v5.jpg", "height": 800, "width": 1280}]}
+{
+  "height": 800,
+  "maxBytes": 262144,
+  "shots": [
+    {
+      "file": "screenshots/01-lantern-market-v8.png",
+      "hash": "#shot1",
+      "scene": "Lot 11 Lantern Market at Dusk, 5 of 10 sealed, early candle state: tall wax, big flame, clock 2:02, all 3 fireflies still orbiting, none sent"
+    },
+    {
+      "file": "screenshots/02-emberline-express-v8.png",
+      "hash": "#shot2",
+      "scene": "Lot 7 The Emberline Express, glass-reversed, reading glass raised, late candle state: melted stub, small flame, clock 0:21, 1 firefly still orbiting and the sent one landed on the slip in both pictures"
+    },
+    {
+      "file": "screenshots/03-sold-livia-prism-v8.png",
+      "hash": "#shot3",
+      "scene": "Sold! Livia Prism did it — payoff card"
+    },
+    {
+      "file": "screenshots/04-catalogue-v8.png",
+      "hash": "#shot4",
+      "scene": "The catalogue: 18 lots"
+    }
+  ],
+  "width": 1280
+}

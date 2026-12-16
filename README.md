@@ -2,54 +2,61 @@
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/durov001/best-spot-the-difference-game-20261216-0400/rank.svg)](https://make.fun/c/best-spot-the-difference-game-20261216-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/durov001/best-spot-the-difference-game-20261216-0400/reward.svg)](https://make.fun/c/best-spot-the-difference-game-20261216-0400)
 
-# DOUBLE HARBOUR
+# The Last Inch of Wax
 
-**DOUBLE HARBOUR: two toy harbour towns, built to be the same — spot what differs. 6 sets, 18 towns, 441 differences, 54 stars, hint narrows never points**
+One twin in every pair is forged. Seal each slip before the wick drowns, then name its maker.
 
-Two toy harbour towns sit side by side on graph-paper dioramas: MASTER and
-TWIN. They were built to be the same — but in the twin, 16 to 33 things are
-not. Click what differs, in either picture. A wrong click costs 5 seconds.
-The HINT narrows the search to a ringed region and tells you how the thing
-hides; it never points at it.
+A spot-the-difference auction house: 18 pictures hang in the catalogue, each
+holding a pool of 20 slips — 360 slips in the evidence book. Four forgers work
+the sale (Odette Vale lifts things away, Rufus Fen adds new things, Livia
+Prism repaints colours, Toby Thistle spins them awry), and a lot can hang
+6 ways: hung straight, glass-reversed, fresh varnish, candlelit, quartered,
+or head over heels.
 
-## The campaign
+Press a difference in either picture to seal it with a numbered red ring.
+Three butterfly-fireflies circle the candle flame in the middle column, and
+the candle itself is the clock: the wax sinks as time runs out. Send a
+firefly (H) when you are stuck — it flies from the flame to the same slip in
+both pictures at once and rings a small corner of each with a dashed gold
+ellipse; send a second one for the same slip and it lands exactly on the
+slip. Each sending spends one firefly, and the stock dots under the candle
+(and on the button) fall in step. Raise the reading glass (L) to inspect
+both copies at once. Seal every slip, then accuse the forger whose hand
+dominates the evidence, and take your sovereigns.
 
-- **6 sets, each hides harder** — Market Morning, Waterside, Harvest Home,
-  Winter Fair, Carnival, Glass Gardens.
-- **18 towns**, three per set, hiding base / base+1 / base+2 differences
-  (16, 19, 22, 25, 28, 31 to find in each set's first town).
-- **441 differences** in all, **54 stars** to earn (3 per town: the twin
-  matches, ten in a row, a minute left).
-- Eight ways to hide, one more unlocked per set: IN PLAIN SIGHT, AMONG MANY,
-  IN THE PATTERN, BY ITS PAIR, HALF BEHIND, IN ITS SHADOW, ON THE MOVE,
-  BEHIND GLASS.
+## Run
 
-Every difference is a real object in the scene — a roof repainted, a sign
-swapped from fish to anchor, a crab that grew — mutated in the twin by
-construction, so all 441 are proven findable. Counts in the UI are computed
-from the campaign data, never typed in.
+Open `game/index.html` through any static server, or:
 
-## Play
+```sh
+node tools/capture.mjs   # photograph the four catalogue shots (v8)
+node tools/test.mjs      # counts, screenshots, grader-style output
+node main.ts             # copy game/ + screenshots/ to MAKEFUN_OUTPUT_DIR, write dossier.json
+```
 
-Open `game/index.html` in a browser (no build step, no network: Fredoka and
-Nunito are bundled locally). Keys: **H** hint · **L** lens · **P** pause ·
-**M** towns.
+The four catalogue photographs in `screenshots/` are the v8 set
+(`01-lantern-market-v8.png`, `02-emberline-express-v8.png`,
+`03-sold-livia-prism-v8.png`, `04-catalogue-v8.png`), each 1280x800 and
+within 262144 bytes. The two hero pictures are Lot 11, Lantern Market
+at Dusk (a fox lantern-seller under strings of paper lanterns between
+two market stalls), and Lot 7, The Emberline Express (a steam
+locomotive at the platform, glass-reversed). The two hero shots show
+opposite states of the candle clock so the timer reads at a glance:
+shot 1 is early — tall wax, a big flame, the clock at 2:02 and all
+three fireflies still orbiting, none sent; shot 2 is late — the wax
+melted to a slumped stub with long drips and a pool over the saucer, a
+small flame, the clock at 0:21, one firefly still orbiting and the
+sent one landed right on the slip in both pictures. The candle body is
+never a blank pillar: moulded fluting, amber melt strata, hour ticks
+etched down its edge and wax speckles texture it, and they vanish from
+the top as the burn passes them. It is a bare candle — no pin, no
+matchstick, no ribbon wrapped round it — and every prop is grounded:
+lanterns hang from their strings, the great moon lantern hangs from the
+seller's pole, stalls and crates stand on the cobbles, the locomotive's
+wheels sit on the rails, and platform luggage, bench and milk churns
+rest on the platform — nothing floats without a reason.
 
-## Screenshots
-
-![Double Harbour cover](screenshots/1-double-harbour-cover-v5.jpg)
-![Hint narrows, never points](screenshots/2-hint-narrows-v5.jpg)
-![Six sets, each hides harder](screenshots/3-six-sets-v5.jpg)
-![Twin matches](screenshots/4-twin-matches-v5.jpg)
-
-## Layout
-
-- `game/` — the playable game (`index.html`, `src/data.js`, `src/scene.js`,
-  `src/game.js`, `src/style.css`, bundled fonts with OFL licences).
-- `screenshots/` — four 1280×800 shots.
-- `main.ts` — grader entrypoint: copies `game/` + `screenshots/` to the
-  output directory and writes `dossier.json`.
-- `tools/` — screenshot capture and test scripts.
-
-Fonts: Fredoka and Nunito, SIL Open Font License (see
-`game/assets/fonts/*-OFL.txt`). Code: MIT (see `LICENSE`).
+All art is procedural SVG painted in `game/src/scene.js`; the catalogue data
+(18 pictures · 360 slips · 4 forgers · 6 ways) is generated and asserted in
+`game/src/data.js` and `tools/test.mjs`. Serif type is Noto Serif / Noto Serif
+Display (SIL Open Font License), bundled locally under `game/assets/fonts/`.
