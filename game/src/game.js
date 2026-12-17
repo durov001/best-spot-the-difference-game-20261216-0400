@@ -1,8 +1,8 @@
 // The Last Inch of Wax — game shell.
 // One twin in every pair is forged. Seal each slip before the wick
 // drowns, then name its maker.
-import { LOTS, FORGERS, COUNTS, deal } from "./data.js";
-import { renderScene, sceneInner, slipPos, portrait, candle, butterfly, butterflySvg, W, H } from "./scene.js";
+import { LOTS, FORGERS, COUNTS, KIND_COUNTS, deal } from "./data.js";
+import { renderScene, renderThumb, sceneInner, slipPos, portrait, candle, butterfly, butterflySvg, W, H } from "./scene.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const stage = $("#stage"), playEl = $("#play"), catEl = $("#catalogue"), payEl = $("#payoff");
@@ -29,12 +29,19 @@ const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(se
 function ringsSvg(side) {
   const rings = state.found.map((id, i) => {
     const sl = slipById(id), p = slipPos(state.lot, side, sl);
-    const rx = sl.r + 12, ry = Math.max(24, sl.r * 0.82 + 8);
-    const bx = Math.min(W - 17, p.x + rx * 0.82), by = Math.max(17, p.y - ry * 0.86);
-    return `<ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#c1272d" stroke-width="5"/>
-      <ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#fdf3d9" stroke-width="1.8" stroke-dasharray="3 7" opacity=".8"/>
-      <circle cx="${bx}" cy="${by}" r="16" fill="#c1272d" stroke="#fdf3d9" stroke-width="2.6"/>
-      <text x="${bx}" y="${by + 6}" text-anchor="middle" font-size="18" font-weight="bold" fill="#fdf3d9" font-family="Georgia,serif">${i + 1}</text>`;
+    const rx = sl.rx || sl.r + 10, ry = sl.ry || sl.r + 6;
+    // Badges sit on the ring's outer shoulder, flipping to the inner
+    // shoulder near either edge; the clamp keeps every badge and ring
+    // inside the visible crop — nothing is cut by the frame.
+    const bx = Math.min(W - 34, Math.max(34, p.x + (p.x > W - 130 ? -rx * 0.8 : rx * 0.8)));
+    const by = Math.min(H - 34, Math.max(34, p.y - ry * 0.82));
+    // A thick cream-and-gold halo under a red core: the seal stays
+    // readable at thumbnail size on dark purple and pale sky alike.
+    return `<ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="#f6c945" fill-opacity=".07" stroke="#fdf3d9" stroke-width="10"/>
+      <ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#f6c945" stroke-width="7"/>
+      <ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="none" stroke="#c1272d" stroke-width="4.2"/>
+      <circle cx="${bx}" cy="${by}" r="19" fill="#c1272d" stroke="#fdf3d9" stroke-width="4"/>
+      <text x="${bx}" y="${by + 7}" text-anchor="middle" font-size="21" font-weight="bold" fill="#fdf3d9" font-family="Georgia,serif">${i + 1}</text>`;
   }).join("");
   return `<svg class="ring-layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${rings}</svg>`;
 }
@@ -47,8 +54,10 @@ function hintGeom(side) {
   if (!sl) return null;
   const p = slipPos(state.lot, side, sl);
   if (state.hintLevel >= 2) {
-    const rx = sl.r + 15, ry = Math.max(27, sl.r * 0.82 + 9);
-    return { cx: p.x, cy: p.y, rx, ry, bx: p.x, by: p.y };
+    const rx = (sl.rx || sl.r + 10) + 9, ry = (sl.ry || sl.r + 6) + 9;
+    // The firefly perches on the top of its ring, so the slip it
+    // landed on stays in plain sight underneath it.
+    return { cx: p.x, cy: p.y, rx, ry, bx: p.x, by: Math.min(H - 26, p.y + ry + 2) };
   }
   const rx = sl.r + 38, ry = sl.r * 0.75 + 30;
   // A steady lean per slip, so the corner is the same on both pictures
@@ -69,10 +78,10 @@ function hintSvg(side) {
   if (state.found.includes(state.hintTarget)) return "";
   const g = hintGeom(side);
   if (!g) return "";
-  const k = state.hintLevel >= 2 ? 1.48 : 1.34;
+  const k = state.hintLevel >= 2 ? 1.58 : 1.45;
   return `<svg class="hint-layer${state.frozen ? " frozen" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
-    <ellipse cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${g.rx.toFixed(1)}" ry="${g.ry.toFixed(1)}" fill="#f6c945" fill-opacity=".15" stroke="#40200e" stroke-width="8" stroke-dasharray="11 8" stroke-linecap="round" opacity=".6"/>
-    <ellipse class="hint-ellipse" data-level="${state.hintLevel}" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${g.rx.toFixed(1)}" ry="${g.ry.toFixed(1)}" fill="none" stroke="#f6c945" stroke-width="4.6" stroke-dasharray="11 8" stroke-linecap="round"/>
+    <ellipse cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${g.rx.toFixed(1)}" ry="${g.ry.toFixed(1)}" fill="#f6c945" fill-opacity=".16" stroke="#40200e" stroke-width="10" stroke-dasharray="12 8" stroke-linecap="round" opacity=".62"/>
+    <ellipse class="hint-ellipse" data-level="${state.hintLevel}" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${g.rx.toFixed(1)}" ry="${g.ry.toFixed(1)}" fill="none" stroke="#f6c945" stroke-width="5.8" stroke-dasharray="12 8" stroke-linecap="round"/>
     <g class="hint-butterfly" data-level="${state.hintLevel}" transform="translate(${g.bx.toFixed(1)} ${g.by.toFixed(1)}) scale(${k})">${butterfly()}</g>
   </svg>`;
 }
@@ -82,7 +91,7 @@ function glassSvg(side) {
   let { x, y } = state.glassAt;
   if (side === "right" && state.lot.way === "Glass-reversed") x = W - x;
   if (side === "right" && state.lot.way === "Head over heels") { x = W - x; y = H - y; }
-  const R = 118, zoom = 1.9, id = `glass-${side}`;
+  const R = 82, zoom = 1.9, id = `glass-${side}`;
   return `<svg class="glass-layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
     <defs><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${R}"/></clipPath></defs>
     <g clip-path="url(#${id})">
@@ -92,9 +101,9 @@ function glassSvg(side) {
     <circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#7a4a12" stroke-width="13"/>
     <circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#f6c945" stroke-width="5"/>
     <path d="M${x - 13} ${y} L${x + 13} ${y} M${x} ${y - 13} L${x} ${y + 13}" stroke="#c1272d" stroke-width="2.6"/>
-    <path d="M${x + R * 0.68} ${y + R * 0.68} L${x + R * 0.68 + 74} ${y + R * 0.68 + 74}" stroke="#fdf3d9" stroke-width="25" stroke-linecap="round"/>
-    <path d="M${x + R * 0.68} ${y + R * 0.68} L${x + R * 0.68 + 74} ${y + R * 0.68 + 74}" stroke="#6b3410" stroke-width="17" stroke-linecap="round"/>
-    <circle cx="${x + R * 0.68 + 78}" cy="${y + R * 0.68 + 78}" r="13" fill="#8a5a2b" stroke="#fdf3d9" stroke-width="3.4"/>
+    <path d="M${x + R * 0.68} ${y + R * 0.68} L${x + R * 0.68 + 52} ${y + R * 0.68 + 52}" stroke="#fdf3d9" stroke-width="21" stroke-linecap="round"/>
+    <path d="M${x + R * 0.68} ${y + R * 0.68} L${x + R * 0.68 + 52} ${y + R * 0.68 + 52}" stroke="#6b3410" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="${x + R * 0.68 + 56}" cy="${y + R * 0.68 + 56}" r="11" fill="#8a5a2b" stroke="#fdf3d9" stroke-width="3.2"/>
     <circle cx="${x + R * 0.72} ${y + R * 0.72}" r="11" fill="#f6c945" stroke="#7a4a12" stroke-width="3.4"/>
   </svg>`;
 }
@@ -102,8 +111,12 @@ function glassSvg(side) {
 function panelHtml(side) {
   const banner = side === "left" && state.banner
     ? `<div class="banner"><b>${state.banner.verb}:</b> ${state.banner.what}<span class="plus">+50</span></div>` : "";
+  // The twist sits in the frame itself: a small gallery plaque under
+  // each picture, never a stamp across the art or over a tell.
+  const plaque = side === "left" ? "THE ORIGINAL" : "THE FORGERY";
   return `<div class="panel"><span class="rosette tl"></span><span class="rosette tr"></span><span class="rosette bl"></span><span class="rosette br"></span>
-    <div class="scene" data-side="${side}">${renderScene(state.lot, side, state.dealt)}${ringsSvg(side)}${hintSvg(side)}${glassSvg(side)}${banner}</div></div>`;
+    <div class="scene" data-side="${side}">${renderScene(state.lot, side, state.dealt)}${ringsSvg(side)}${hintSvg(side)}${glassSvg(side)}${banner}</div>
+    <div class="frame-plaque">${plaque}</div></div>`;
 }
 
 function renderPlay() {
@@ -113,13 +126,18 @@ function renderPlay() {
     return Array.from({ length: 5 }, (_, i) => `<span class="dot${i < n ? " on" : ""}"></span>`).join("");
   };
   const accuse = left === 0 && !state.accused;
+  // The evidence leader(s) wear a small evidence seal: a red ? badge
+  // and tag, kept subordinate to the portrait and the tally dots.
+  const evidence = FORGERS.map((f) => state.found.filter((id) => slipById(id).kind === f.kind).length);
+  const lead = Math.max(...evidence);
+  const suspect = (f, i) => lead > 0 && evidence[i] === lead;
   playEl.innerHTML = `
   <header class="bar">
     <span class="chip">Lot ${lot.n} of ${COUNTS.pictures}</span>
     ${lot.wayIndex ? `<span class="chip red">${lot.way}</span>` : ""}
     <h1 class="lot-title">${lot.title}</h1>
     <div class="spacer"></div>
-    <p class="brief">One twin is a <b>forgery</b>. Seal each slip before the wick drowns, then <b>name its maker</b>.</p>
+    <p class="brief"><span class="brief-main">One twin is a forgery.</span><span class="brief-sub">Seal each slip before the wick drowns, then name its maker.</span></p>
     <div class="sovereigns">${state.sovereigns} <small>sovereigns</small></div>
     <button class="icon-btn" id="btn-music" title="Music">♪</button>
     <button class="icon-btn" id="btn-pause" title="Pause">${state.paused ? "▶" : "❚❚"}</button>
@@ -129,18 +147,20 @@ function renderPlay() {
     <div class="column">
       <div class="count-card"><div class="big">${left}</div><div class="still">still to find</div>
       <div class="found">${state.found.length} of ${lot.dealt} found</div></div>
+      <div class="wick-label">candle clock</div>
       <div class="candle-well">
         <div class="candle-art">${candle(Math.max(0.04, state.seconds / state.totalSeconds), state.fireflies, state.frozen)}</div>
         <div class="clock">${fmt(state.seconds)}</div>
-        <div class="stock-label">fireflies</div>
+        <div class="stock-label">firefly hints</div>
         <div class="stock-dots">${[0, 1, 2].map((i) => `<span class="stock-dot${i < state.fireflies ? " on" : ""}"></span>`).join("")}</div>
       </div>
     </div>
     ${panelHtml("right")}
   </main>
   <section class="bottom">
-    ${FORGERS.map((f) => `
-      <button class="forger${accuse ? " accuse" : ""}" data-forger="${f.id}" title="${accuse ? "Name " + f.name : f.name + " " + f.line}">
+    ${FORGERS.map((f, i) => `
+      <button class="forger${accuse ? " accuse" : ""}${suspect(f, i) ? " suspect" : ""}" data-forger="${f.id}" title="${accuse ? "Name " + f.name : f.name + " " + f.line}">
+        ${suspect(f, i) ? `<span class="suspect-badge">?</span><span class="suspect-tag">PRIME SUSPECT</span>` : ""}
         <span class="face">${portrait(f.animal, f.bg, f.coat)}</span>
         <span class="who"><span class="name">${f.name}</span><span class="line">${f.line}</span>
         <span class="dots">${dotsFor(f)}</span></span>
@@ -156,7 +176,7 @@ function renderPlay() {
     </div>
   </section>
   <footer class="strip"><span class="brand">The Last Inch of Wax</span>
-    <span>${COUNTS.pictures} pictures · ${COUNTS.slips} slips · ${COUNTS.forgers} forgers · ${COUNTS.ways} ways to hang a lot</span></footer>`;
+    <span><b>${COUNTS.pictures}</b> pictures · <b>${COUNTS.slips}</b> slips · <b>${COUNTS.forgers}</b> forgers · <b>${COUNTS.ways}</b> ways to hang a lot</span></footer>`;
   wirePlay();
 }
 
@@ -328,6 +348,7 @@ function renderPayoff(won) {
       <div class="pay-left">
         <div class="pay-face">${portrait(f.animal, f.bg, f.coat)}<span class="guilty">GUILTY</span></div>
         <p>${f.name} ${f.line}.<br>The <b>right picture</b> was the forgery.</p>
+        <p class="pay-evidence">${state.dealt.filter((sl) => sl.kind === f.kind).length} of ${state.dealt.length} slips in ${f.name.split(" ")[0]}'s hand</p>
       </div>
       <div class="pay-right">
         <div class="slip-list">
@@ -343,6 +364,7 @@ function renderPayoff(won) {
         </div>
       </div>
     </div>
+    <div class="pay-counts"><b>${COUNTS.pictures}</b> pictures · <b>${COUNTS.slips}</b> slips · <b>${COUNTS.forgers}</b> forgers · <b>${COUNTS.ways}</b> ways to hang a lot</div>
     <div class="pay-btns">
       <button class="pay-btn red" id="pay-next">Next lot</button>
       <button class="pay-btn" id="pay-again">Again, new slips</button>
@@ -370,7 +392,7 @@ function showCatalogue() {
         <button class="lot-card" data-lot="${lot.n}">
           <span class="frame"><span class="num">${lot.n}</span>
             ${lot.wayIndex ? `<span class="way">${lot.way}</span>` : ""}
-            <span class="thumb">${renderScene(lot, "left", deal(lot))}</span></span>
+            <span class="thumb">${renderThumb(lot)}</span></span>
           <span class="plate"><span class="t">${lot.title}</span><br><span class="c">${lot.dealt} slips to find</span></span>
         </button>`).join("")}
     </div>
@@ -382,7 +404,8 @@ function showCatalogue() {
       <button class="cat-btn" id="cat-candle"><div class="a">By flame</div><div class="b">timed: click for none</div></button>
       <button class="cat-btn" id="cat-rules"><div class="a">House rules</div><div class="b">and keys</div></button>
     </div>
-    <footer class="strip"><span>${COUNTS.pictures} pictures · ${COUNTS.slips} slips · ${COUNTS.forgers} forgers · ${COUNTS.ways} ways to hang a lot</span></footer>`;
+    <footer class="strip counts-strip"><span><b>${COUNTS.pictures}</b> pictures · <b>${COUNTS.slips}</b> slips · <b>${COUNTS.forgers}</b> forgers · <b>${COUNTS.ways}</b> ways</span>
+      <span class="kind-strip">${KIND_COUNTS.map((k) => `<span class="kind-chip"><i style="background:${k.coat}"></i>${k.verb} <b>${k.n}</b></span>`).join("")}</span></footer>`;
   for (const b of catEl.querySelectorAll(".lot-card")) b.addEventListener("click", () => startLot(LOTS[+b.dataset.lot - 1], 0));
   for (const b of catEl.querySelectorAll("[data-open]")) b.addEventListener("click", () => startLot(LOTS[+b.dataset.open - 1], 0));
   $("#cat-case").addEventListener("click", () => startLot(LOTS[10], 0));
@@ -436,23 +459,25 @@ function shot(n) {
   if (n === 4) { showCatalogue(); return; }
   if (n === 1 || n === 3) {
     startLot(LOTS[10], 0);
-    const order = ["market-5", "market-3", "market-4", "market-1", "market-6"];
+    // Five seals, every one a tell that stands in BOTH pictures:
+    // top-string lantern, pinwheel, awning, moon lantern, coat.
+    const order = ["market-0", "market-3", "market-4", "market-1", "market-6"];
     state.found = n === 1 ? order : state.dealt.map((s) => s.id);
     state.sovereigns = n === 1 ? 562 : 832;
     // Early in the lot: the candle still stands tall under a big flame,
     // the clock reads 2:02, and all three fireflies still circle it —
     // none sent yet, so no hint ring on either picture.
     state.totalSeconds = 136; state.seconds = 122;
-    state.banner = { verb: "Repainted", what: "the lantern-seller's coat" };
+    state.banner = { verb: "Planted", what: "a teal scarf on the seller" };
     state.fireflies = 3; state.hintTarget = null; state.hintLevel = 0;
-    state.hint = "Three fireflies circle the flame. <b>Send one</b> for a hint.";
+    state.hint = "Three fireflies circle the flame. <b>Send one!</b>";
     renderPlay();
-    if (n === 3) { state.fireflies = 1; state.hintTarget = null; state.hintLevel = 0; state.accused = "livia"; state.totalSeconds = 194; state.seconds = 47; renderPayoff(true); }
+    if (n === 3) { state.fireflies = 1; state.hintTarget = null; state.hintLevel = 0; state.accused = "odette"; state.totalSeconds = 194; state.seconds = 47; renderPayoff(true); }
     return;
   }
   if (n === 2) {
     startLot(LOTS[6], 0);
-    state.found = ["express-0", "express-1", "express-2", "express-3", "express-4"];
+    state.found = ["express-0", "express-1", "express-2", "express-3", "express-6"];
     state.sovereigns = 450;
     // Late in the lot, the opposite state: the candle has melted to a
     // slumped stub under a small flame, the clock reads 0:21, and two
@@ -460,9 +485,11 @@ function shot(n) {
     // slip in both pictures, leaving one still circling.
     state.totalSeconds = 127; state.seconds = 21;
     state.fireflies = 1; state.hintTarget = "express-7"; state.hintLevel = 2;
-    state.banner = { verb: "Spun", what: "the signal arm" };
+    state.banner = { verb: "Lifted", what: "the brass bell" };
     state.hint = "Landed <b>right on the slip</b>. Seal it, quick!";
-    state.glass = true; state.glassAt = { x: 152, y: 364 };
+    // No reading glass in this hanging: the boiler, owl, suitcase,
+    // churn and signal tells stand uncovered in both pictures.
+    state.glass = false; state.glassAt = null;
     renderPlay();
   }
 }

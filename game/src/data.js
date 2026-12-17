@@ -33,7 +33,7 @@ const LOT_DEFS = [
   ["Supper with a Dragon", "dragon", 8, 3, 1, "#3a2a5e", "#274b3a", "#e8b13c"],
   ["Houses on a Whale", "whale", 9, 0, 3, "#a8d8ea", "#2e7d9c", "#c1272d"],
   ["The Mushroom Orchestra", "toadstool", 8, 4, 0, "#274b3a", "#3f6b3a", "#c1272d"],
-  ["Lantern Market at Dusk", "market", 10, 0, 2, "#2a1450", "#4a2a3a", "#e8b13c"],
+  ["Lantern Market at Dusk", "market", 10, 0, 0, "#2a1450", "#4a2a3a", "#e8b13c"],
   ["The Apothecary Shelf", "remedies", 10, 2, 2, "#2a3a5e", "#4a3220", "#7fd4a8"],
   ["Champion of the Patch", "pumpkin", 10, 3, 3, "#f2c879", "#7fae5a", "#e07b2a"],
   ["The Sunken Reading Room", "library", 10, 2, 1, "#274b73", "#4a3220", "#e56b9f"],
@@ -55,29 +55,35 @@ const ELEMENTS = [
 const ALT = ["#c1272d", "#274b73", "#5d9c3f", "#e8b13c", "#8a4a9c", "#e56b9f", "#2e9c8c", "#e07b2a"];
 
 // The two hero pictures carry hand-written slips, in catalogue order.
+// The market hand is dealt in four hands on purpose — 4 lifted,
+// 2 repainted, 2 spun, 2 planted — so Odette's lifted hand dominates
+// the evidence without the list reading as one verb repeated.
 const HERO_SLIPS = {
+  // [kind, what, x, y, hit r, ring rx, ring ry] — each ring is cut to
+  // the shape of its own tell (a lantern stands tall, an awning lies
+  // wide, the moon lantern is round), never one ellipse for all.
   market: [
-    ["recoloured", "a lantern on the top string", 148, 88, 26],
-    ["recoloured", "the great moon lantern", 287, 236, 64],
-    ["taken", "the teapot on the counter", 408, 368, 28],
-    ["turned", "the pinwheel sign", 492, 322, 34],
-    ["recoloured", "the striped awning", 122, 262, 52],
-    ["taken", "a lantern on the far string", 400, 196, 26],
-    ["recoloured", "the lantern-seller's coat", 287, 452, 54],
-    ["recoloured", "the cat's scarf", 96, 470, 30],
-    ["added", "a mouse by the crates", 398, 540, 24],
-    ["added", "a paper crane over the fruit", 206, 330, 24],
+    ["recoloured", "a lantern on the top string", 148, 88, 30, 35, 44],
+    ["recoloured", "the great moon lantern", 287, 236, 64, 71, 71],
+    ["taken", "the teapot on the counter", 408, 368, 28, 44, 36],
+    ["turned", "the pinwheel sign", 492, 322, 36, 47, 47],
+    ["turned", "the striped awning", 128, 265, 52, 82, 37],
+    ["taken", "a lantern on the far string", 400, 196, 26, 34, 40],
+    ["added", "a teal scarf on the seller", 282, 442, 54, 56, 52],
+    ["taken", "the cat's scarf", 96, 470, 30, 34, 30],
+    ["taken", "the mouse by the crates", 398, 540, 24, 36, 28],
+    ["added", "a paper crane over the fruit", 206, 330, 24, 40, 34],
   ],
   express: [
-    ["recoloured", "the locomotive's boiler", 262, 318, 50],
-    ["added", "an owl on the cab roof", 448, 160, 30],
-    ["added", "a suitcase on the platform", 150, 538, 32],
-    ["taken", "the milk churn", 492, 530, 30],
-    ["turned", "the signal arm", 62, 236, 36],
-    ["recoloured", "the driver's cap", 448, 252, 28],
-    ["taken", "the brass bell", 322, 232, 26],
-    ["added", "a star badge on the cab", 448, 348, 27],
-    ["turned", "the great driving wheel", 360, 422, 58],
+    ["recoloured", "the locomotive's boiler", 250, 319, 46, 64, 48],
+    ["added", "an owl on the cab roof", 448, 158, 30, 40, 46],
+    ["added", "a suitcase on the platform", 150, 538, 32, 46, 38],
+    ["taken", "the milk churn", 492, 532, 30, 38, 44],
+    ["turned", "the signal arm", 62, 236, 27, 36, 30],
+    ["recoloured", "the driver's cap", 448, 246, 28, 46, 30],
+    ["taken", "the brass bell", 322, 232, 26, 34, 40],
+    ["added", "a star badge on the cab", 448, 348, 27, 32, 32],
+    ["turned", "the great driving wheel", 360, 422, 58, 64, 64],
   ],
 };
 
@@ -85,8 +91,8 @@ function buildPool(def, lotIndex) {
   const [title, motif, dealt, , forgerIdx] = def;
   const rand = rng(1000 + lotIndex * 977);
   const hero = HERO_SLIPS[motif] || [];
-  const pool = hero.map(([kind, what, x, y, r], i) => ({
-    id: `${motif}-${i}`, kind, what, x, y, r, hero: true,
+  const pool = hero.map(([kind, what, x, y, r, rx, ry], i) => ({
+    id: `${motif}-${i}`, kind, what, x, y, r, rx, ry, hero: true,
     forger: FORGERS.find((f) => f.kind === kind).id,
   }));
   // Fill the pool to twenty: the true forger's hand dominates, the rest
@@ -131,6 +137,13 @@ export const COUNTS = {
   forgers: FORGERS.length,
   ways: WAYS.length,
 };
+
+// How the 360 slips divide among the four hands, counted from the
+// pools themselves — the catalogue footer strip prints these.
+export const KIND_COUNTS = FORGERS.map((f) => ({
+  ...f,
+  n: LOTS.reduce((a, l) => a + l.pool.filter((sl) => sl.kind === f.kind).length, 0),
+}));
 
 // Deal a hand: hero pictures deal their written slips first; a reshuffle
 // (salt > 0) draws a fresh hand from the pool.
