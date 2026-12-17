@@ -20,28 +20,33 @@ button { font-family: inherit; cursor: pointer; }
 svg { display: block; }
 
 /* ---------- play screen ---------- */
-#play { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 8px 10px 0; }
-header.bar { height: 44px; display: flex; align-items: center; gap: 14px; }
+#play { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 6px 6px 0; }
+header.bar { height: 46px; display: flex; align-items: center; gap: 12px; }
 .chip {
   background: linear-gradient(180deg, #f6c945, #d99a26); color: #40200e; font-weight: 700;
-  border: 2.4px solid #7a4a12; border-radius: 7px; padding: 5px 12px; font-size: 19px;
+  border: 2.4px solid #7a4a12; border-radius: 7px; padding: 4px 11px; font-size: 18px;
   box-shadow: inset 0 1px 0 #ffe9a8, 0 2px 0 #16041a; white-space: nowrap;
 }
 .chip.red { background: linear-gradient(180deg, #d63a44, #a02334); color: #fdf3d9; border-color: #5e1220; }
-h1.lot-title { font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 30px; letter-spacing: .2px; color: #fdf3d9; text-shadow: 0 2px 0 #16041a; white-space: nowrap; }
+h1.lot-title { font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 26px; letter-spacing: .2px; color: #fdf3d9; text-shadow: 0 2px 0 #16041a; white-space: nowrap; }
 .bar .spacer { flex: 1; }
-.bar .brief { width: 362px; text-align: right; font-size: 14.5px; line-height: 1.22; color: #f6e3c2; }
-.bar .brief b { color: #fff; }
-.bar .sovereigns { font-family: "Wax Display", Georgia, serif; font-size: 31px; font-weight: 800; color: #f6c945; white-space: nowrap; text-shadow: 0 2px 0 #16041a; }
-.bar .sovereigns small { font-size: 17px; color: #f6e3c2; font-weight: 700; }
+.bar .brief {
+  width: 370px; flex: none; text-align: center; line-height: 1.04;
+  background: linear-gradient(180deg, #c9333f, #981f31); border: 2.2px solid #e8b13c;
+  border-radius: 8px; padding: 3px 9px 4px; box-shadow: 0 2px 0 #16041a, inset 0 1px 0 #ffffff44;
+}
+.bar .brief-main { display: block; font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 18.5px; letter-spacing: .15px; color: #fdf3d9; text-shadow: 0 1px 0 #5e1220; white-space: nowrap; }
+.bar .brief-sub { display: block; font-size: 11.2px; font-weight: 700; letter-spacing: 0; color: #f6e3c2; white-space: nowrap; }
+.bar .sovereigns { font-family: "Wax Display", Georgia, serif; font-size: 25px; font-weight: 800; color: #f6c945; white-space: nowrap; text-shadow: 0 2px 0 #16041a; }
+.bar .sovereigns small { font-size: 14px; color: #f6e3c2; font-weight: 700; }
 .icon-btn {
-  width: 38px; height: 38px; border-radius: 7px; border: 2.4px solid #7a4a12; flex: none;
+  width: 36px; height: 36px; border-radius: 7px; border: 2.4px solid #7a4a12; flex: none;
   background: linear-gradient(180deg, #f6c945, #d99a26); color: #40200e; font-size: 19px; font-weight: 800;
   box-shadow: inset 0 1px 0 #ffe9a8, 0 2px 0 #16041a;
 }
-main.arena { flex: 1; display: flex; gap: 8px; min-height: 0; padding-top: 6px; }
+main.arena { flex: 1; display: flex; gap: 4px; min-height: 0; padding-top: 4px; }
 .panel {
-  position: relative; flex: 1; border-radius: 8px; padding: 9px;
+  position: relative; flex: 1; border-radius: 8px; padding: 7px 7px 27px;
   background: linear-gradient(145deg, #e8b13c, #a06a1e 30%, #f6c945 52%, #8a5a12 78%, #d99a26);
   box-shadow: inset 0 0 0 2.4px #5e3a08, 0 4px 14px #00000088;
 }
@@ -49,7 +54,7 @@ main.arena { flex: 1; display: flex; gap: 8px; min-height: 0; padding-top: 6px; 
 .panel .scene > svg { width: 100%; height: 100%; }
 .panel .scene::after { content: ""; position: absolute; inset: 5px; border: 2.6px dotted #e8b13ccc; border-radius: 3px; pointer-events: none; }
 .rosette {
-  position: absolute; width: 21px; height: 21px; border-radius: 50%; z-index: 3; pointer-events: none;
+  position: absolute; width: 19px; height: 19px; border-radius: 50%; z-index: 3; pointer-events: none;
   background: radial-gradient(circle, #fdf3d9 0 3px, #c1272d 4px 7px, #f6c945 8px 10px, #7a4a12 11px);
   box-shadow: 0 1px 3px #000a;
 }
@@ -58,34 +63,48 @@ main.arena { flex: 1; display: flex; gap: 8px; min-height: 0; padding-top: 6px; 
 .ring-layer, .glass-layer, .hint-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hint-layer { z-index: 4; }
 .banner {
-  position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); z-index: 5;
-  background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e; font-size: 19px; font-weight: 600;
-  padding: 7px 20px 8px; border: 2.6px solid #7a4a12; border-radius: 4px; white-space: nowrap;
+  position: absolute; left: 68%; top: 12px; transform: translateX(-50%); z-index: 5;
+  background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e; font-size: 18px; font-weight: 600;
+  padding: 6px 20px 7px; border: 2.6px solid #7a4a12; border-radius: 4px; white-space: nowrap;
   box-shadow: 0 3px 8px #0009; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
 }
 .banner b { color: #a02334; }
 .banner .plus { color: #a02334; font-weight: 800; margin-left: 12px; }
 
-.column { width: 104px; flex: none; display: flex; flex-direction: column; align-items: stretch; }
+/* One fixed 100px centre track: count card, candle-clock label and
+   candle well all share its exact left/right edges, so no label can
+   drift out of the column or over either panel. */
+.column { width: 100px; min-width: 0; flex: none; display: flex; flex-direction: column; align-items: stretch; }
+.column > * { width: 100%; min-width: 0; }
 .count-card {
   background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e; text-align: center;
-  border: 3px solid #c98a2b; border-radius: 9px; padding: 6px 2px 9px;
+  border: 3px solid #c98a2b; border-radius: 9px; padding: 5px 1px 8px;
   box-shadow: inset 0 0 0 2px #fdf6e3, inset 0 0 0 4px #d9b96a, 0 3px 8px #0009;
 }
 .count-card .big { font-family: "Wax Display", Georgia, serif; font-size: 58px; font-weight: 800; line-height: .95; color: #a02334; }
-.count-card .still { font-size: 16.5px; white-space: nowrap; font-weight: 700; line-height: 1.05; }
-.count-card .found { font-size: 15.5px; color: #6b4a2a; font-weight: 600; }
+.count-card .still { font-size: 15px; letter-spacing: -.3px; white-space: nowrap; font-weight: 700; line-height: 1.05; }
+.count-card .found { font-size: 14.5px; color: #6b4a2a; font-weight: 600; }
+.wick-label {
+  margin-top: 6px; text-align: center; font-size: 11px; font-weight: 800;
+  letter-spacing: .1px; text-transform: uppercase; color: #f6c945;
+  background: #3d0f2c; border: 2.2px solid #c98a2b; border-radius: 7px; padding: 3px 0;
+  text-shadow: 0 1px 0 #16041a; white-space: nowrap; overflow: hidden;
+}
 .candle-well {
-  flex: 1; margin-top: 8px; border-radius: 8px; position: relative; overflow: hidden;
-  background: repeating-linear-gradient(90deg, #3d0f3a 0 13px, #2e0a30 13px 26px);
+  flex: 1; margin-top: 5px; border-radius: 8px; position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 16%, #f6c94530 0, transparent 46%),
+    radial-gradient(#ffe9a866 1.5px, transparent 1.6px) 0 0 / 26px 26px,
+    repeating-linear-gradient(90deg, #3d0f3a 0 13px, #2e0a30 13px 26px);
   box-shadow: inset 0 0 0 2.4px #57163a, inset 0 -30px 40px #16041a;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 8px;
 }
-.candle-well .candle-art { width: 104px; }
-.candle-well .clock { font-family: "Wax Display", Georgia, serif; font-size: 31px; font-weight: 800; color: #f6c945; line-height: 1; text-shadow: 0 2px 0 #16041a; }
-.candle-well .stock-label { font-size: 13.5px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #f6e3c2; margin-top: 3px; }
+.candle-well .candle-art { width: 92px; max-width: 100%; }
+.candle-well .candle-art svg { width: 100%; height: auto; }
+.candle-well .clock { max-width: 100%; font-family: "Wax Display", Georgia, serif; font-size: 32px; font-weight: 800; color: #f6c945; line-height: 1; text-shadow: 0 2px 0 #16041a; }
+.candle-well .stock-label { max-width: 100%; overflow: hidden; font-size: 10.5px; white-space: nowrap; font-weight: 700; letter-spacing: .1px; text-transform: uppercase; color: #f6e3c2; margin-top: 3px; }
 .candle-well .stock-dots { display: flex; gap: 7px; margin-top: 3px; }
-.candle-well .stock-dot { width: 14px; height: 14px; border-radius: 50%; border: 2.2px solid #a08a6a; background: #2e0a30; }
+.candle-well .stock-dot { width: 13px; height: 13px; border-radius: 50%; border: 2.2px solid #a08a6a; background: #2e0a30; }
 .candle-well .stock-dot.on { background: radial-gradient(circle at 35% 32%, #ffe9a8, #f6c945 72%); border-color: #7a4a12; box-shadow: 0 0 8px #f6c94599; }
 
 /* Fireflies circling the flame: the orbit group turns about the flame,
@@ -102,36 +121,36 @@ main.arena { flex: 1; display: flex; gap: 8px; min-height: 0; padding-top: 6px; 
 .frozen .upright { animation: none; transform: rotate(calc(var(--a) * -1)); }
 .frozen .wings { animation: none; }
 
-section.bottom { height: 114px; display: flex; gap: 8px; padding: 8px 0 6px; }
+section.bottom { height: 100px; display: flex; gap: 7px; padding: 7px 0 5px; }
 .forger {
-  flex: 1; min-width: 0; display: flex; gap: 9px; align-items: stretch; text-align: left;
+  flex: 1; min-width: 0; display: flex; gap: 8px; align-items: stretch; text-align: left;
   background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e;
-  border: 2.8px solid #7a4a12; border-radius: 9px; padding: 7px 10px 7px 7px;
+  border: 2.8px solid #7a4a12; border-radius: 9px; padding: 6px 9px 6px 6px;
   box-shadow: 0 3px 0 #16041a;
 }
-.forger .face { width: 62px; flex: none; border-radius: 6px; overflow: hidden; border: 2.4px solid #7a4a12; }
+.forger .face { width: 56px; flex: none; border-radius: 6px; overflow: hidden; border: 2.4px solid #7a4a12; }
 .forger .face svg { width: 100%; height: 100%; }
 .forger .who { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.forger .name { font-family: "Wax Display", Georgia, serif; font-size: 19px; font-weight: 800; line-height: 1.05; white-space: nowrap; }
-.forger .line { font-size: 14px; font-style: italic; color: #6b4a2a; line-height: 1.15; }
-.forger .dots { display: flex; gap: 5px; margin-top: 7px; }
-.forger .dot { width: 15px; height: 15px; border-radius: 50%; border: 2.2px solid #a08a6a; background: #e8dcc0; }
+.forger .name { font-family: "Wax Display", Georgia, serif; font-size: 19.5px; font-weight: 800; line-height: 1.05; white-space: nowrap; }
+.forger .line { font-size: 13.5px; font-style: italic; color: #6b4a2a; line-height: 1.15; }
+.forger .dots { display: flex; gap: 5px; margin-top: 5px; }
+.forger .dot { width: 13.5px; height: 13.5px; border-radius: 50%; border: 2.2px solid #a08a6a; background: #e8dcc0; }
 .forger .dot.on { background: radial-gradient(circle at 35% 32%, #e56b6b, #a02334 70%); border-color: #5e1220; }
 .forger.accuse { outline: 3.4px solid #f6c945; outline-offset: 1px; animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 .hint-card {
   width: 402px; min-width: 0; flex: none; overflow: hidden;
   background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e;
-  border: 2.8px solid #7a4a12; border-radius: 9px; padding: 6px 13px; box-shadow: 0 3px 0 #16041a;
-  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  border: 2.8px solid #7a4a12; border-radius: 9px; padding: 5px 13px; box-shadow: 0 3px 0 #16041a;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
 }
 .chips { display: flex; gap: 5px; }
 .chips .n {
-  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 15.5px; font-weight: 800; border: 2.2px dashed #a08a6a; color: #a08a6a; background: #f8efdb;
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 14.5px; font-weight: 800; border: 2.2px dashed #a08a6a; color: #a08a6a; background: #f8efdb;
 }
 .chips .n.on { background: radial-gradient(circle at 35% 32%, #e56b6b, #a02334 72%); border: 2.2px solid #5e1220; color: #fdf3d9; }
-.hint-text { font-size: 15.5px; white-space: nowrap; overflow: hidden; line-height: 1.18; }
+.hint-text { font-size: 16px; white-space: nowrap; overflow: hidden; line-height: 1.18; }
 .hint-text b { color: #a02334; }
 /* One fixed three-column track for the hint tools: 168 + 82 + 108px
    with two 6px gutters exactly fills the card's 370px inner width, so
@@ -141,38 +160,39 @@ section.bottom { height: 114px; display: flex; gap: 8px; padding: 8px 0 6px; }
   justify-content: center; align-items: stretch; width: 100%; min-width: 0;
 }
 .tool-btn {
-  width: 100%; min-width: 0; height: 31px; overflow: hidden;
+  width: 100%; min-width: 0; height: 29px; overflow: hidden;
   background: #fdf6e3; color: #40200e; border: 2.4px solid #7a4a12; border-radius: 7px;
   font-size: 13px; font-weight: 700; padding: 2px 6px 3px; white-space: nowrap; box-shadow: 0 2px 0 #7a4a12;
 }
 .tool-btn .key { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 2px solid #7a4a12; border-radius: 5px; margin-right: 5px; font-size: 13.5px; background: #f3e2bb; vertical-align: -4px; }
 .tool-btn.on { background: #f6c945; }
 .sight {
-  display: grid; place-items: center; width: 100%; min-width: 0; height: 31px; margin: 0;
+  display: grid; place-items: center; width: 100%; min-width: 0; height: 29px; margin: 0;
   background: #3d0f2c; color: #f6c945; font-weight: 800; font-size: 13.5px; line-height: 1;
   padding: 2px 6px 3px; border-radius: 7px; border: 2.4px solid #7a4a12; white-space: nowrap;
   box-shadow: 0 2px 0 #7a4a12;
 }
 footer.strip {
-  height: 40px; margin: 0 -10px; display: flex; align-items: center; justify-content: center; gap: 26px;
+  height: 33px; margin: 0 -8px; display: flex; align-items: center; justify-content: center; gap: 26px;
   background: linear-gradient(180deg, #6b3410, #4a2008); border-top: 2.6px solid #c98a2b;
-  font-size: 18.5px; color: #f6e3c2;
+  font-size: 17.5px; color: #f6e3c2;
 }
-footer.strip .brand { font-family: "Wax Display", Georgia, serif; font-weight: 800; color: #f6c945; font-size: 21px; }
+footer.strip .brand { font-family: "Wax Display", Georgia, serif; font-weight: 800; color: #f6c945; font-size: 20px; }
+footer.strip b { font-family: "Wax Display", Georgia, serif; font-weight: 800; color: #f6c945; font-size: 22px; }
 
 /* ---------- catalogue ---------- */
-#catalogue { position: absolute; inset: 0; display: none; flex-direction: column; padding: 14px 22px 0; }
+#catalogue { position: absolute; inset: 0; display: none; flex-direction: column; padding: 11px 20px 0; }
 #catalogue.show { display: flex; }
 #catalogue h1 {
-  text-align: center; font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 50px; line-height: 1;
+  text-align: center; font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 48px; line-height: 1;
   color: #f6c945; text-shadow: 0 3px 0 #7a4a12, 0 6px 14px #000a; letter-spacing: .5px;
 }
-#catalogue .sub { text-align: center; font-size: 18.5px; color: #f6e3c2; margin: 4px 0 10px; }
+#catalogue .sub { text-align: center; font-size: 18.5px; color: #f6e3c2; margin: 3px 0 8px; }
 #catalogue .sub b { color: #fff; }
-.grid { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 9px 12px; min-height: 0; }
+.grid { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px 10px; min-height: 0; }
 .lot-card { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: none; border: none; padding: 0; text-align: center; }
 .lot-card .frame {
-  position: relative; flex: 1; min-height: 0; border-radius: 6px; padding: 5px;
+  position: relative; flex: 1; min-height: 0; border-radius: 6px; padding: 4px;
   background: linear-gradient(145deg, #e8b13c, #a06a1e 35%, #f6c945 55%, #8a5a12);
   box-shadow: inset 0 0 0 2px #5e3a08, 0 3px 8px #0009;
 }
@@ -191,19 +211,30 @@ footer.strip .brand { font-family: "Wax Display", Georgia, serif; font-weight: 8
   margin-top: 5px; background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e;
   border: 2.2px solid #7a4a12; border-radius: 5px; padding: 3px 4px 4px; line-height: 1.12;
 }
-.lot-card .plate .t { font-size: 14px; letter-spacing: -.2px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.lot-card .plate .t { font-size: 14.5px; letter-spacing: -.2px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .lot-card .plate .c { font-size: 13.5px; color: #6b4a2a; font-weight: 600; }
 .lot-card:hover .frame { filter: brightness(1.12); }
-.cat-btns { display: flex; gap: 12px; padding: 11px 0 10px; }
+.cat-btns { display: flex; gap: 11px; padding: 9px 0 8px; }
 .cat-btn {
-  flex: 1; border-radius: 9px; border: 2.8px solid #7a4a12; padding: 8px 6px 9px; text-align: center;
+  flex: 1; border-radius: 9px; border: 2.8px solid #7a4a12; padding: 7px 6px 8px; text-align: center;
   background: linear-gradient(180deg, #f6c945, #d99a26); color: #40200e; box-shadow: 0 3px 0 #16041a;
 }
-.cat-btn .a { font-family: "Wax Display", Georgia, serif; font-size: 20px; white-space: nowrap; font-weight: 800; line-height: 1.08; }
+.cat-btn .a { font-family: "Wax Display", Georgia, serif; font-size: 19px; white-space: nowrap; font-weight: 800; line-height: 1.08; }
 .cat-btn .b { font-size: 14.5px; font-weight: 600; color: #6b3410; }
 .cat-btn.red { background: linear-gradient(180deg, #d63a44, #a02334); color: #fdf3d9; border-color: #5e1220; }
 .cat-btn.red .b { color: #f6cfd4; }
-#catalogue footer.strip { margin: 0 -22px; justify-content: center; font-family: "Wax Display", Georgia, serif; font-weight: 800; color: #f6c945; font-size: 23px; }
+#catalogue footer.strip { height: 44px; margin: 0 -20px; justify-content: center; gap: 34px; font-family: "Wax Display", Georgia, serif; font-weight: 800; color: #f6e3c2; font-size: 21px; }
+#catalogue footer.strip b { font-size: 29px; }
+/* The four hands, counted from the evidence book itself. */
+.kind-strip { display: flex; gap: 9px; align-items: center; }
+.kind-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 3px 13px 4px;
+  background: linear-gradient(180deg, #fdf6e3, #f3e2bb); color: #40200e;
+  border: 2.2px solid #c98a2b; border-radius: 999px; font-size: 18px; line-height: 1.1;
+  box-shadow: 0 2px 0 #16041a; white-space: nowrap;
+}
+.kind-chip i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #40200e; flex: none; }
+#catalogue footer.strip .kind-chip b { font-size: 22px; color: #a02334; }
 
 /* ---------- payoff ---------- */
 #payoff { position: absolute; inset: 0; display: none; place-items: center; background: #16041a99; z-index: 20; }
@@ -214,20 +245,20 @@ footer.strip .brand { font-family: "Wax Display", Georgia, serif; font-weight: 8
   border: 4px solid #c98a2b; box-shadow: inset 0 0 0 3px #fdf6e3, inset 0 0 0 6px #d9b96a, 0 18px 50px #000c;
   display: flex; flex-direction: column;
 }
-.pay-card h2 { text-align: center; font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 56px; color: #c1272d; line-height: 1.05; }
+.pay-card h2 { text-align: center; font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 52px; color: #c1272d; line-height: 1.05; }
 .pay-cols { flex: 1; display: flex; gap: 38px; margin-top: 18px; min-height: 0; }
 .pay-left { width: 308px; flex: none; display: flex; flex-direction: column; }
 .pay-face { position: relative; height: 308px; border-radius: 10px; overflow: hidden; border: 3.4px solid #7a4a12; box-shadow: 0 5px 12px #40200e55; }
 .pay-face svg { width: 100%; height: 100%; }
 .guilty {
   position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%) rotate(-9deg);
-  font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 47px; letter-spacing: 3px;
+  font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 50px; letter-spacing: 3px;
   color: #c1272d; background: #fdf6e3e8; border: 5px solid #c1272d; border-radius: 8px; padding: 0 22px; box-shadow: 3px 5px 0 #40200e44;
 }
 .pay-left p { margin-top: 20px; font-size: 23px; line-height: 1.32; text-align: center; }
 .pay-right { flex: 1; display: flex; flex-direction: column; }
-.slip-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: 44px; row-gap: 13px; }
-.slip-list .row { display: flex; gap: 11px; align-items: flex-start; font-size: 20.5px; line-height: 1.22; }
+.slip-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: 44px; row-gap: 10px; }
+.slip-list .row { display: flex; gap: 11px; align-items: flex-start; font-size: 20px; line-height: 1.22; }
 .slip-list .n {
   flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
   font-size: 16.5px; font-weight: 800; color: #fdf3d9; margin-top: 1px;
@@ -237,7 +268,7 @@ footer.strip .brand { font-family: "Wax Display", Georgia, serif; font-weight: 8
 .slip-list b { color: #a02334; }
 .score-lines { margin-top: auto; display: flex; align-items: flex-end; gap: 30px; }
 .score-lines table { flex: 1; border-collapse: collapse; font-size: 20px; }
-.score-lines td { padding: 5px 0; border-bottom: 2px dotted #c9b896; }
+.score-lines td { padding: 4px 0; border-bottom: 2px dotted #c9b896; }
 .score-lines td.v { text-align: right; font-weight: 800; width: 76px; }
 .total { text-align: center; flex: none; }
 .total .amt { font-family: "Wax Display", Georgia, serif; font-size: 84px; font-weight: 800; color: #c1272d; line-height: .95; }
@@ -251,3 +282,40 @@ footer.strip .brand { font-family: "Wax Display", Georgia, serif; font-weight: 8
 }
 .pay-btn.red { background: linear-gradient(180deg, #d63a44, #a02334); color: #fdf3d9; border-color: #5e1220; box-shadow: 0 3px 0 #5e1220; }
 .firefly { position: absolute; z-index: 6; pointer-events: none; filter: drop-shadow(0 2px 3px #000a); }
+
+.pay-evidence { margin-top: 12px !important; font-size: 19px !important; font-weight: 800; color: #a02334; }
+.pay-counts { text-align: center; font-size: 18px; color: #6b4a2a; margin-top: 10px; }
+.pay-counts b { font-family: "Wax Display", Georgia, serif; font-size: 24px; color: #a02334; }
+
+/* ---------- frame plaques + evidence suspect (v14) ---------- */
+.frame-plaque {
+  position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
+  z-index: 4; width: 176px; height: 21px; display: grid; place-items: center; padding-bottom: 2px;
+  pointer-events: none; white-space: nowrap;
+  font-family: "Wax Display", Georgia, serif; font-weight: 800;
+  font-size: 14.5px; letter-spacing: 1.7px; line-height: 1; color: #40200e;
+  background:
+    radial-gradient(circle at 10px 50%, #7a4a12 0 2px, #ffe9a8 2.4px 3.2px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 10px) 50%, #7a4a12 0 2px, #ffe9a8 2.4px 3.2px, transparent 3.6px),
+    linear-gradient(180deg, #ffe9a8, #e8b13c 48%, #c98a2b);
+  border: 2px solid #7a4a12; border-radius: 4px;
+  box-shadow: inset 0 1px 0 #fff8dc, inset 0 -1px 0 #8a5a12, 0 1px 3px #16041a99;
+  text-shadow: 0 1px 0 #ffe9a8;
+}
+.forger { position: relative; }
+.forger.suspect { border-color: #a02334; outline: 2.6px solid #c1272d; outline-offset: 1px; box-shadow: 0 0 0 1.6px #f6c945, 0 3px 8px #000a; }
+.forger.suspect .name { color: #a02334; }
+.suspect-badge {
+  position: absolute; left: -7px; top: -10px; z-index: 4; width: 26px; height: 26px;
+  border-radius: 50%; display: grid; place-items: center;
+  font-family: "Wax Display", Georgia, serif; font-weight: 800; font-size: 18px; color: #fdf3d9;
+  background: radial-gradient(circle at 35% 32%, #e56b6b, #a02334 72%);
+  border: 2.2px solid #fdf3d9; box-shadow: 0 2px 5px #000a;
+}
+.suspect-tag {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); z-index: 4;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .7px; white-space: nowrap;
+  color: #fdf3d9; background: #a02334; border: 1.8px solid #f6c945; border-radius: 4px; padding: 1px 7px;
+  box-shadow: 0 2px 4px #000a;
+}
+section.bottom { overflow: visible; }
