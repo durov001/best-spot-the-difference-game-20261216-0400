@@ -29,14 +29,14 @@ dominates the evidence, and take your sovereigns.
 Open `game/index.html` through any static server, or:
 
 ```sh
-node tools/capture.mjs   # photograph the four catalogue shots (v8)
+node tools/capture.mjs   # photograph the four catalogue shots (v15)
 node tools/test.mjs      # counts, screenshots, grader-style output
 node main.ts             # copy game/ + screenshots/ to MAKEFUN_OUTPUT_DIR, write dossier.json
 ```
 
-The four catalogue photographs in `screenshots/` are the v8 set
-(`01-lantern-market-v8.png`, `02-emberline-express-v8.png`,
-`03-sold-livia-prism-v8.png`, `04-catalogue-v8.png`), each 1280x800 and
+The four catalogue photographs in `screenshots/` are the v15 set
+(`01-lantern-market-v15.png`, `02-emberline-express-v15.png`,
+`03-sold-odette-vale-v15.png`, `04-catalogue-v15.png`), each 1280x800 and
 within 262144 bytes. The two hero pictures are Lot 11, Lantern Market
 at Dusk (a fox lantern-seller under strings of paper lanterns between
 two market stalls), and Lot 7, The Emberline Express (a steam
@@ -46,7 +46,20 @@ shot 1 is early — tall wax, a big flame, the clock at 2:02 and all
 three fireflies still orbiting, none sent; shot 2 is late — the wax
 melted to a slumped stub with long drips and a pool over the saucer, a
 small flame, the clock at 0:21, one firefly still orbiting and the
-sent one landed right on the slip in both pictures. The candle body is
+sent one landed right on the slip in both pictures, perched on its
+ring so the slip stays visible, with no reading glass covering the
+tells. Every sealed slip stands in both pictures — a planted owl
+faces a weather vane, a planted suitcase a hatbox, a lifted churn a
+bucket of oranges, a lifted brass bell a hanging lantern, a repainted
+boiler carries its star medallion with it, a spun awning swaps every
+stripe in place — so no ring ever circles empty sky or an unchanged
+tell, and each seal is cut to the shape of its own tell (a lantern
+stands tall, an awning lies wide, the moon lantern is round): a thick
+cream-and-gold halo under a red core with a numbered badge, readable
+at thumbnail size and never cut by the frame. The catalogue covers are
+layered mini-scenes — bunting, hedge or rug, the subject grounded in
+its place — with the counts (18 pictures,
+360 slips, 4 forgers, 6 ways) set in large gold numerals. The candle body is
 never a blank pillar: moulded fluting, amber melt strata, hour ticks
 etched down its edge and wax speckles texture it, and they vanish from
 the top as the burn passes them. It is a bare candle — no pin, no
