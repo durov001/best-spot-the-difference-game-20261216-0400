@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { LOTS, FORGERS, WAYS, COUNTS, deal } from "../game/src/data.js";
+import { LOTS, FORGERS, WAYS, COUNTS, KIND_COUNTS, deal } from "../game/src/data.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0, fail = 0;
@@ -30,6 +30,17 @@ ok("the true forger's hand dominates each deal", LOTS.every((l) => {
 }));
 ok("slips sit inside the picture frame", LOTS.every((l) =>
   l.pool.every((s) => s.x > 0 && s.x < 574 && s.y > 0 && s.y < 588 && s.r >= 18)));
+ok("kind counts divide the 360 slips", KIND_COUNTS.length === 4 &&
+  KIND_COUNTS.reduce((a, k) => a + k.n, 0) === 360,
+  JSON.stringify(KIND_COUNTS.map((k) => [k.verb, k.n])));
+ok("market hand is varied, repainted at most 2 of 10", (() => {
+  const kinds = deal(LOTS[10]).reduce((a, s) => (a[s.kind] = (a[s.kind] || 0) + 1, a), {});
+  return kinds.recoloured <= 2 && kinds.taken === 4 && kinds.turned === 2 && kinds.added === 2;
+})());
+ok("every hero ring is cut to its tell and inside the frame", [LOTS[10], LOTS[6]].every((lot) =>
+  lot.pool.filter((s) => s.hero).every((s) => s.rx >= 30 && s.ry >= 28 &&
+    s.x - s.rx >= 14 && s.x + s.rx <= 560 && s.y - s.ry >= 6 && s.y + s.ry <= 582 &&
+    (574 - s.x) - s.rx >= 14 && (574 - s.x) + s.rx <= 560)));
 ok("hero lots carry their written slips",
   LOTS[10].pool.filter((s) => s.hero).length === 10 &&
   LOTS[6].pool.filter((s) => s.hero).length === 9);
@@ -37,6 +48,7 @@ ok("hero lots carry their written slips",
 // Exactly four photographs, 1280x800, each within the house limit.
 const shots = (await readdir(join(root, "screenshots"))).filter((f) => f.endsWith(".png")).sort();
 ok("exactly 4 screenshots", shots.length === 4, shots.join(","));
+ok("screenshots are the v15 set", shots.every((f) => f.endsWith("-v15.png")), shots.join(","));
 for (const name of shots) {
   const buf = await readFile(join(root, "screenshots", name));
   const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
